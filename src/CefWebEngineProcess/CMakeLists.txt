@@ -16,3 +16,8 @@ add_executable(${PROJECT_NAME} ${SOURCE_FILE_LIST})
 target_link_libraries(${PROJECT_NAME} PRIVATE
     Qt6::Core CefWebEngineCore
 )
+
+set_target_properties(${PROJECT_NAME} PROPERTIES
+    WIN32_EXECUTABLE TRUE
+    MACOSX_BUNDLE TRUE
+)

@@ -12,5 +12,5 @@ public:
     CefWebEngineProcess(QObject *parent = nullptr);
     ~CefWebEngineProcess();
 
-    static int run(int argc, char *argv[]);
+    static int run();
 };

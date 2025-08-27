@@ -4,6 +4,7 @@
 #include <include/wrapper/cef_helpers.h>
 #include <include/wrapper/cef_message_router.h>
 #include <include/cef_v8.h>
+#include <include/cef_version.h>
 
 #include "CefWebEngineCore/CefWebEngineProcess.h"
 
@@ -328,8 +329,7 @@ CefViewClient::CefViewClient(CefRefPtr<CefBrowser> browser,
         static_cast<CefV8Value::PropertyAttribute>(V8_PROPERTY_ATTRIBUTE_READONLY |
         V8_PROPERTY_ATTRIBUTE_DONTENUM |
         V8_PROPERTY_ATTRIBUTE_DONTDELETE));
-    frame_->ExecuteJavaScript("console.info('[JSRuntime]:window." "__cefview_report_js_result__"
-        " [function] created');",
+    frame_->ExecuteJavaScript("console.info('[JSRuntime]:window.__cefview_report_js_result__ [function] created');",
         frame_->GetURL(),
         0);
 }
@@ -826,8 +826,6 @@ private:
     IMPLEMENT_REFCOUNTING(CefViewRenderApp);
 };
 
-
-
 CefViewRenderApp::CefViewRenderApp(const QString &bridgeName)
     : mbridgeName(bridgeName)
 {
@@ -957,10 +955,14 @@ CefWebEngineProcess::~CefWebEngineProcess()
 {
 }
 
-int CefWebEngineProcess::run(int argc, char *argv [])
+int CefWebEngineProcess::run()
 {
+#if CEF_VERSION_MAJOR < 112
+    CefEnableHighDPISupport();
+#endif
+    
     CefRefPtr<CefCommandLine> commandLine = CefCommandLine::CreateCommandLine();
-    commandLine->InitFromArgv(argc, argv);
+    commandLine->InitFromString(::GetCommandLineW());
     if (!commandLine->HasSwitch("type"))
         return 1;
 

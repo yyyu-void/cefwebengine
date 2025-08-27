@@ -2,5 +2,5 @@
 
 int main(int argc, char *argv [])
 {
-    return CefWebEngineProcess::run(argc, argv);
+    return CefWebEngineProcess::run();
 }

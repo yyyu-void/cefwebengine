@@ -1,4 +1,5 @@
 ﻿#include <QCoreApplication>
+#include <QStandardPaths>
 
 #include "include/cef_app.h"
 
@@ -6,7 +7,7 @@
 
 CefWebEngine *CefWebEngine::self = nullptr;
 
-CefWebEngine::CefWebEngine(int argc, char *argv[], QObject *parent)
+CefWebEngine::CefWebEngine(int argc, char *argv [], QObject *parent)
     : QObject(parent)
 {
     if (self)
@@ -14,14 +15,17 @@ CefWebEngine::CefWebEngine(int argc, char *argv[], QObject *parent)
 
     self = this;
 
-    QString subProcessPath = QCoreApplication::applicationDirPath() + "/CefWebEngineSubProcess.exe";
+    QString subProcessPath = QCoreApplication::applicationDirPath() + "/CefWebEngineProcess.exe";
 
-    CefMainArgs args(GetModuleHandle(NULL));
     CefSettings settings;
     settings.no_sandbox = true;
+    settings.multi_threaded_message_loop = true;
+    settings.windowless_rendering_enabled = false;
     CefString(&settings.browser_subprocess_path) = subProcessPath.toStdU16String();
+    CefString(&settings.cache_path) = QStandardPaths::writableLocation(QStandardPaths::CacheLocation).toStdU16String();
+    CefString(&settings.root_cache_path) = QStandardPaths::writableLocation(QStandardPaths::CacheLocation).toStdU16String();
 
-    CefInitialize(args, settings, nullptr, nullptr);
+    CefInitialize(CefMainArgs(GetModuleHandle(NULL)), settings, nullptr, nullptr);
 }
 
 CefWebEngine::~CefWebEngine()

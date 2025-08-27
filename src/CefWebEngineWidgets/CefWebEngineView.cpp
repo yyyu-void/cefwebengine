@@ -6,6 +6,9 @@ CefWebEngineView::CefWebEngineView(QWidget *parent)
     : QWidget(parent),
     mpage(nullptr)
 {
+    setAttribute(Qt::WA_NativeWindow);
+    setFocusPolicy(Qt::StrongFocus);
+    setMouseTracking(true);
     setPage(new CefWebEnginePage(winId(), this));
 }
 
