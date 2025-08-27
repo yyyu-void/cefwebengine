@@ -4,8 +4,9 @@
 
 CefWebEngineView::CefWebEngineView(QWidget *parent)
     : QWidget(parent),
-    mpage(new CefWebEnginePage(winId(), this))
+    mpage(nullptr)
 {
+    setPage(new CefWebEnginePage(winId(), this));
 }
 
 CefWebEngineView::~CefWebEngineView()

@@ -1,10 +1,10 @@
 {
     "configurations": [
         {
-            "name": "cmake",
+            "name": "CefWebEngineApp",
             "type": "cppvsdbg",
             "request": "launch",
-            "program": "${workspaceRoot}/bin/cefview.exe",
+            "program": "${workspaceRoot}/bin/CefWebEngineApp",
             "args": [],
             "stopAtEntry": false,
             "cwd": "${workspaceRoot}",
@@ -12,7 +12,7 @@
             "environment": [
                 {
                     "name": "PATH",
-                    "value": "D:/Qt/6.9.1/msvc2022_64/bin;D:/code/releases/cef/bin/release;${env:PATH}"
+                    "value": "D:/Qt/6.9.1/msvc2022_64/bin;D:/code/open-source/QCefView/CefViewCore/dep/cef_binary_118.6.10+g38848f1+chromium-118.0.5993.119_windows64/Release;${env:PATH}"
                 }
             ],
         }

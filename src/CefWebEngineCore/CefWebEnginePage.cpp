@@ -21,7 +21,7 @@ public:
 
     bool DoClose(CefRefPtr<CefBrowser> browser) override
     {
-        return false;
+        return true;
     }
 
     void OnBeforeClose(CefRefPtr<CefBrowser> browser) override
@@ -82,16 +82,12 @@ void CefWebEnginePage::load(const QUrl &url)
 #if defined(_WIN32)
     windowInfo.SetAsChild((HWND)d->mwindowId, CefRect(0, 0, 800, 600));
 #endif
+
+    d->mclient = new SimpleClient;
+
     CefBrowserSettings settings;
-
-    CefRefPtr<SimpleClient> client = new SimpleClient();
-    d->mclient = client;
-
-    // Create browser; load will be the initial URL
-    CefBrowserHost::CreateBrowser(windowInfo, client.get(), url.toString().toStdString(), settings, nullptr, nullptr);
-
-    // m_browser will be available after OnAfterCreated; store if client has one
-    d->mbrowser = client->browser();
+    CefBrowserHost::CreateBrowser(windowInfo, d->mclient.get(), url.toString().toStdU16String(), settings, nullptr, nullptr);
+    d->mbrowser = d->mclient->browser();
 }
 
 QUrl CefWebEnginePage::url() const

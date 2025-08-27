@@ -1,4 +1,6 @@
-﻿#include "include/cef_app.h"
+﻿#include <QCoreApplication>
+
+#include "include/cef_app.h"
 
 #include "CefWebEngineCore/CefWebEngine.h"
 
@@ -12,9 +14,13 @@ CefWebEngine::CefWebEngine(int argc, char *argv[], QObject *parent)
 
     self = this;
 
+    QString subProcessPath = QCoreApplication::applicationDirPath() + "/CefWebEngineSubProcess.exe";
+
     CefMainArgs args(GetModuleHandle(NULL));
     CefSettings settings;
     settings.no_sandbox = true;
+    CefString(&settings.browser_subprocess_path) = subProcessPath.toStdU16String();
+
     CefInitialize(args, settings, nullptr, nullptr);
 }
 

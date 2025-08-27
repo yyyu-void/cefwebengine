@@ -10,13 +10,13 @@ include_directories(../../include/)
 
 file(GLOB SOURCE_FILE_LIST 
     ../../include/CefWebEngineCore/*.h 
-    *.cpp *.ui
+    *.cpp
 )
 
 add_definitions(-DCEFWEBENGINECORE_LIB)
 
 add_library(${PROJECT_NAME} SHARED ${SOURCE_FILE_LIST})
 
-target_link_libraries(${PROJECT_NAME} PUBLIC
-    Qt::Core ${CEF_LIBS}
+target_link_libraries(${PROJECT_NAME} 
+    PUBLIC Qt::Core PRIVATE libcef libcef_dll_wrapper
 )
