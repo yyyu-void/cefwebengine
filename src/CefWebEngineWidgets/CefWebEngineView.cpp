@@ -23,7 +23,7 @@ void CefWebEngineView::setPage(CefWebEnginePage *page)
 
     mpage = page;
     if (mpage)
-        mpage->resize(size());
+        mpage->resize(size() * devicePixelRatioF());
 }
 
 void CefWebEngineView::load(const QUrl &url)
@@ -36,5 +36,5 @@ void CefWebEngineView::resizeEvent(QResizeEvent *ev)
 {
     QWidget::resizeEvent(ev);
     if (mpage)
-        mpage->resize(ev->size());
+        mpage->resize(ev->size() * devicePixelRatioF());
 }

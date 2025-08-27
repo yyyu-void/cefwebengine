@@ -21,6 +21,7 @@ CefWebEngine::CefWebEngine(int argc, char *argv [], QObject *parent)
     settings.no_sandbox = true;
     settings.multi_threaded_message_loop = true;
     settings.windowless_rendering_enabled = false;
+    settings.log_severity = LOGSEVERITY_DISABLE;
     CefString(&settings.browser_subprocess_path) = subProcessPath.toStdU16String();
     CefString(&settings.cache_path) = QStandardPaths::writableLocation(QStandardPaths::CacheLocation).toStdU16String();
     CefString(&settings.root_cache_path) = QStandardPaths::writableLocation(QStandardPaths::CacheLocation).toStdU16String();

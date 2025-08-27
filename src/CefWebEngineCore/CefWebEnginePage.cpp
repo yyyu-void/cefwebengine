@@ -7,7 +7,7 @@
 
 #include "CefWebEngineCore/CefWebEnginePage.h"
 
-class SimpleClient;
+class CefWebEngineClient;
 
 class CefWebEnginePagePrivate
 {
@@ -17,10 +17,11 @@ public:
     CefWebEnginePagePrivate(CefWebEnginePage *q);
 
     CefWebEnginePage *q_ptr;
-    CefRefPtr<SimpleClient> mclient;
+    CefRefPtr<CefWebEngineClient> mclient;
     CefRefPtr<CefBrowser> mbrowser;
     QUrl murl;
     quintptr mwindowId;
+    QSize mviewSize;
 };
 
 CefWebEnginePagePrivate::CefWebEnginePagePrivate(CefWebEnginePage *q)
@@ -29,38 +30,52 @@ CefWebEnginePagePrivate::CefWebEnginePagePrivate(CefWebEnginePage *q)
 {
 }
 
-
-class SimpleClient : public CefClient, public CefLifeSpanHandler
+class CefWebEngineClient : public CefClient, public CefLifeSpanHandler
 {
 public:
-    SimpleClient(CefWebEnginePagePrivate *page) : mpage(page) {}
+    CefWebEngineClient(CefWebEnginePagePrivate *page);
+  
+    void OnAfterCreated(CefRefPtr<CefBrowser> browser) override;
+    bool DoClose(CefRefPtr<CefBrowser> browser) override;
+    void OnBeforeClose(CefRefPtr<CefBrowser> browser) override;
 
-    CefRefPtr<CefLifeSpanHandler> GetLifeSpanHandler() override
-    {
-        return this;
-    }
-
-    void OnAfterCreated(CefRefPtr<CefBrowser> browser) override
-    {
-        mpage->mbrowser = browser;
-        if (!mpage->murl.isEmpty())
-            mpage->mbrowser->GetMainFrame()->LoadURL(mpage->murl.toString().toStdWString());
-    }
-
-    bool DoClose(CefRefPtr<CefBrowser> browser) override
-    {
-        return false;
-    }
-
-    void OnBeforeClose(CefRefPtr<CefBrowser> browser) override
-    {
-        mpage->mbrowser = nullptr;
-    }
+    CefRefPtr<CefLifeSpanHandler> GetLifeSpanHandler() override;
 
 private:
     CefWebEnginePagePrivate *mpage;
-    IMPLEMENT_REFCOUNTING(SimpleClient);
+    IMPLEMENT_REFCOUNTING(CefWebEngineClient);
 };
+
+CefWebEngineClient::CefWebEngineClient(CefWebEnginePagePrivate *page)
+    : mpage(page)
+{
+}
+
+void CefWebEngineClient::OnAfterCreated(CefRefPtr<CefBrowser> browser)
+{
+    mpage->mbrowser = browser;
+    if (!mpage->murl.isEmpty())
+        mpage->mbrowser->GetMainFrame()->LoadURL(mpage->murl.toString().toStdWString());
+
+    HWND hwnd = browser->GetHost()->GetWindowHandle();
+    ::SetWindowPos(hwnd, NULL, 0, 0, mpage->mviewSize.width(), mpage->mviewSize.height(), SWP_NOZORDER | SWP_NOMOVE);
+    browser->GetHost()->WasResized();
+}
+
+bool CefWebEngineClient::DoClose(CefRefPtr<CefBrowser> browser)
+{
+    return false;
+}
+
+void CefWebEngineClient::OnBeforeClose(CefRefPtr<CefBrowser> browser)
+{
+    mpage->mbrowser = nullptr;
+}
+
+CefRefPtr<CefLifeSpanHandler> CefWebEngineClient::GetLifeSpanHandler()
+{
+    return this;
+}
 
 
 
@@ -70,7 +85,7 @@ CefWebEnginePage::CefWebEnginePage(quintptr windowId, QObject *parent)
 {
     Q_D(CefWebEnginePage);
     d->mwindowId = windowId;
-    d->mclient = new SimpleClient(d);
+    d->mclient = new CefWebEngineClient(d);
 
     CefWindowInfo windowInfo;
     windowInfo.SetAsChild((HWND)d->mwindowId, CefRect(0, 0, INT_MAX, INT_MAX));
@@ -87,9 +102,8 @@ void CefWebEnginePage::load(const QUrl &url)
 {
     Q_D(CefWebEnginePage);
     d->murl = url;
-    if (!d->mbrowser)
-        return;
-    d->mbrowser->GetMainFrame()->LoadURL(url.toString().toStdWString());
+    if (d->mbrowser)
+        d->mbrowser->GetMainFrame()->LoadURL(url.toString().toStdWString());
 }
 
 QUrl CefWebEnginePage::url() const
@@ -101,6 +115,7 @@ QUrl CefWebEnginePage::url() const
 void CefWebEnginePage::resize(const QSize &size)
 {
     Q_D(CefWebEnginePage);
+    d->mviewSize = size;
     if (!d->mbrowser)
         return;
     HWND hwnd = d->mbrowser->GetHost()->GetWindowHandle();

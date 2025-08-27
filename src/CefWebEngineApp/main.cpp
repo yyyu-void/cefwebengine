@@ -11,7 +11,7 @@ int main(int argc, char *argv[])
 
     CefWebEngineView view;
     view.resize(800, 600);
-    view.load(QUrl("https://www.qt.io"));
+    view.load(QUrl("https://www.baidu.com"));
     view.show();
 
     return app.exec();
