@@ -1,0 +1,36 @@
+﻿#include <QResizeEvent>
+
+#include "CefWebEngineWidgets/CefWebEngineView.h"
+
+CefWebEngineView::CefWebEngineView(QWidget *parent)
+    : QWidget(parent),
+    mpage(new CefWebEnginePage(winId(), this))
+{
+}
+
+CefWebEngineView::~CefWebEngineView()
+{
+}
+
+void CefWebEngineView::setPage(CefWebEnginePage *page)
+{
+    if (mpage)
+        delete mpage;
+
+    mpage = page;
+    if (mpage)
+        mpage->resize(size());
+}
+
+void CefWebEngineView::load(const QUrl &url)
+{
+    if (mpage)
+        mpage->load(url);
+}
+
+void CefWebEngineView::resizeEvent(QResizeEvent *ev)
+{
+    QWidget::resizeEvent(ev);
+    if (mpage)
+        mpage->resize(ev->size());
+}

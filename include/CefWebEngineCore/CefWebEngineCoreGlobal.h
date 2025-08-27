@@ -1,0 +1,11 @@
+﻿#pragma once
+
+#ifndef BUILD_STATIC
+# if defined(CEFWEBENGINECORE_LIB)
+#  define CEFWEBENGINECORE_EXPORT Q_DECL_EXPORT
+# else
+#  define CEFWEBENGINECORE_EXPORT Q_DECL_IMPORT
+# endif
+#else
+# define CEFWEBENGINECORE_EXPORT
+#endif

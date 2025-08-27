@@ -1,0 +1,20 @@
+{
+    "configurations": [
+        {
+            "name": "cmake",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "program": "${workspaceRoot}/bin/cefview.exe",
+            "args": [],
+            "stopAtEntry": false,
+            "cwd": "${workspaceRoot}",
+            "visualizerFile": "D:/Qt/Tools/qt5.natvis",
+            "environment": [
+                {
+                    "name": "PATH",
+                    "value": "D:/Qt/6.9.1/msvc2022_64/bin;D:/code/releases/cef/bin/release;${env:PATH}"
+                }
+            ],
+        }
+    ]
+}
