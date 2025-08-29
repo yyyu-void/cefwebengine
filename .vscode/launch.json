@@ -8,7 +8,7 @@
             "args": [],
             "stopAtEntry": false,
             "cwd": "${workspaceRoot}",
-            "visualizerFile": "D:/Qt/Tools/qt5.natvis",
+            "visualizerFile": "D:/Qt/Tools/qt6.natvis",
             "environment": [
                 {
                     "name": "PATH",

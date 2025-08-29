@@ -7,7 +7,7 @@ int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
 
-    CefWebEngine engine(argc, argv);
+    CefWebEngine engine;
 
     CefWebEngineView view;
     view.resize(800, 600);
