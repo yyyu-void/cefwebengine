@@ -1,5 +1,6 @@
 ﻿#include <QResizeEvent>
 
+#include "CefWebEngineCore/CefWebEngine.h"
 #include "CefWebEngineWidgets/CefWebEngineView.h"
 
 CefWebEngineView::CefWebEngineView(QWidget *parent)
@@ -9,7 +10,6 @@ CefWebEngineView::CefWebEngineView(QWidget *parent)
     setAttribute(Qt::WA_NativeWindow);
     setFocusPolicy(Qt::StrongFocus);
     setMouseTracking(true);
-    setPage(new CefWebEnginePage(winId(), this));
 }
 
 CefWebEngineView::~CefWebEngineView()
@@ -22,10 +22,13 @@ void CefWebEngineView::setPage(CefWebEnginePage *page)
         delete mpage;
 
     mpage = page;
-    if (mpage)
+    if (page)
     {
-        connect(mpage, &CefWebEnginePage::titleChanged, this, &CefWebEngineView::setWindowTitle);
-        mpage->resize(size() * devicePixelRatioF());
+        if(!page->parent())
+            page->setParent(this);
+        
+        connect(page, &CefWebEnginePage::titleChanged, this, &CefWebEngineView::setWindowTitle);
+        page->resize(size() * devicePixelRatioF());
     }
 }
 
@@ -33,6 +36,8 @@ void CefWebEngineView::load(const QUrl &url)
 {
     if (mpage)
         mpage->load(url);
+    else
+        setPage(CefWebEngine::instance()->createPage(url, winId()));
 }
 
 void CefWebEngineView::resizeEvent(QResizeEvent *ev)

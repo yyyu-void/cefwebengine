@@ -1,4 +1,5 @@
 ﻿#include <QList>
+#include <QMap>
 
 #include <include/cef_app.h>
 #include <include/wrapper/cef_helpers.h>
@@ -10,74 +11,16 @@
 
 class CefViewRenderApp;
 
-class AbstructRenderDelegate : public virtual CefBaseRefCounted
-{
-public:
-    virtual void OnWebKitInitialized(CefRefPtr<CefViewRenderApp> app) {}
-
-    virtual void OnBrowserCreated(CefRefPtr<CefViewRenderApp> app,
-        CefRefPtr<CefBrowser> browser,
-        CefRefPtr<CefDictionaryValue> extra_info)
-    {
-    }
-
-    virtual void OnBrowserDestroyed(CefRefPtr<CefViewRenderApp> app, CefRefPtr<CefBrowser> browser) {}
-
-    virtual CefRefPtr<CefLoadHandler> GetLoadHandler(CefRefPtr<CefViewRenderApp> app) { return nullptr; }
-
-    virtual void OnContextCreated(CefRefPtr<CefViewRenderApp> app,
-        CefRefPtr<CefBrowser> browser,
-        CefRefPtr<CefFrame> frame,
-        CefRefPtr<CefV8Context> context)
-    {
-    }
-
-    virtual void OnContextReleased(CefRefPtr<CefViewRenderApp> app,
-        CefRefPtr<CefBrowser> browser,
-        CefRefPtr<CefFrame> frame,
-        CefRefPtr<CefV8Context> context)
-    {
-    }
-
-    virtual void OnUncaughtException(CefRefPtr<CefViewRenderApp> app,
-        CefRefPtr<CefBrowser> browser,
-        CefRefPtr<CefFrame> frame,
-        CefRefPtr<CefV8Context> context,
-        CefRefPtr<CefV8Exception> exception,
-        CefRefPtr<CefV8StackTrace> stackTrace)
-    {
-    }
-
-    virtual void OnFocusedNodeChanged(CefRefPtr<CefViewRenderApp> app,
-        CefRefPtr<CefBrowser> browser,
-        CefRefPtr<CefFrame> frame,
-        CefRefPtr<CefDOMNode> node)
-    {
-    }
-
-    virtual bool OnProcessMessageReceived(CefRefPtr<CefViewRenderApp> app,
-        CefRefPtr<CefBrowser> browser,
-        CefRefPtr<CefFrame> frame,
-        CefProcessId source_process,
-        CefRefPtr<CefProcessMessage> message)
-    {
-        return false;
-    }
-};
-
 struct EventListener
 {
-    CefRefPtr<CefV8Value> callback_;
-    CefRefPtr<CefV8Context> context_;
+    CefRefPtr<CefV8Value> callback;
+    CefRefPtr<CefV8Context> context;
 };
 
 class V8Handler;
 
 class CefViewClient : public CefBaseRefCounted
 {
-    typedef std::list<EventListener> EventListenerList;
-    typedef std::map<CefString, std::list<EventListener>> EventListenerListMap;
-
 public:
     CefViewClient(CefRefPtr<CefBrowser> browser,
         CefRefPtr<CefFrame> frame,
@@ -93,13 +36,13 @@ public:
     void ExecuteEventListener(const CefString eventName, CefRefPtr<CefListValue> args);
 
 private:
-    QString name_;
-    CefRefPtr<CefV8Value> bridgeObject_;
-    CefRefPtr<CefV8Value> reportJSResultFunction_;
-    CefRefPtr<CefBrowser> browser_;
-    CefRefPtr<CefFrame> frame_;
-    CefRefPtr<V8Handler> v8Handler_;
-    CefViewClient::EventListenerListMap eventListenerListMap_;
+    QString mname;
+    CefRefPtr<CefV8Value> mbridgeObject;
+    CefRefPtr<CefV8Value> mreportJSResultFunction;
+    CefRefPtr<CefBrowser> mbrowser;
+    CefRefPtr<CefFrame> mframe;
+    CefRefPtr<V8Handler> mv8Handler;
+    QMap<CefString, QList<EventListener>> meventListenerListMap;
 
 private:
     IMPLEMENT_REFCOUNTING(CefViewClient);
@@ -206,8 +149,8 @@ void V8Handler::ExecuteAddEventListener(CefRefPtr<CefV8Value> object,
     
     CefString eventName = arguments[0]->GetStringValue();
     EventListener listener;
-    listener.callback_ = arguments[1];
-    listener.context_ = CefV8Context::GetCurrentContext();
+    listener.callback = arguments[1];
+    listener.context = CefV8Context::GetCurrentContext();
     client_->AddEventListener(eventName, listener);
     retval = CefV8Value::CreateBool(true);
 }
@@ -240,8 +183,8 @@ void V8Handler::ExecuteRemoveEventListener(CefRefPtr<CefV8Value> object,
 
     CefString eventName = arguments[0]->GetStringValue();
     EventListener listener;
-    listener.callback_ = arguments[1];
-    listener.context_ = CefV8Context::GetCurrentContext();
+    listener.callback = arguments[1];
+    listener.context = CefV8Context::GetCurrentContext();
     client_->RemoveEventListener(eventName, listener);
     retval = CefV8Value::CreateBool(true);
 }
@@ -273,20 +216,20 @@ CefViewClient::CefViewClient(CefRefPtr<CefBrowser> browser,
     CefRefPtr<CefFrame> frame,
     CefRefPtr<CefV8Value> global,
     const QString &name)
-    : name_(name.isEmpty() ? "CefViewClient" : name)
-    , bridgeObject_(nullptr)
-    , reportJSResultFunction_(nullptr)
-    , browser_(browser)
-    , frame_(frame)
-    , v8Handler_(new V8Handler(this))
+    : mname(name.isEmpty() ? "CefViewClient" : name)
+    , mbridgeObject(nullptr)
+    , mreportJSResultFunction(nullptr)
+    , mbrowser(browser)
+    , mframe(frame)
+    , mv8Handler(new V8Handler(this))
 {
     // create bridge object and mount it on the global context(window)
-    bridgeObject_ = CefV8Value::CreateObject(nullptr, nullptr);
+    mbridgeObject = CefV8Value::CreateObject(nullptr, nullptr);
 
     // create function "invokeMethod"
-    CefRefPtr<CefV8Value> funcInvokeMethod = CefV8Value::CreateFunction("invokeMethod", v8Handler_);
+    CefRefPtr<CefV8Value> funcInvokeMethod = CefV8Value::CreateFunction("invokeMethod", mv8Handler);
     // add this function to window object
-    bridgeObject_->SetValue("invokeMethod",
+    mbridgeObject->SetValue("invokeMethod",
         funcInvokeMethod,
         static_cast<CefV8Value::PropertyAttribute>(V8_PROPERTY_ATTRIBUTE_READONLY |
         V8_PROPERTY_ATTRIBUTE_DONTENUM |
@@ -294,9 +237,9 @@ CefViewClient::CefViewClient(CefRefPtr<CefBrowser> browser,
 
     // create function addEventListener
     CefRefPtr<CefV8Value> funcAddEventListener =
-        CefV8Value::CreateFunction("addEventListener", v8Handler_);
+        CefV8Value::CreateFunction("addEventListener", mv8Handler);
     // add this function to window object
-    bridgeObject_->SetValue("addEventListener",
+    mbridgeObject->SetValue("addEventListener",
         funcAddEventListener,
         static_cast<CefV8Value::PropertyAttribute>(V8_PROPERTY_ATTRIBUTE_READONLY |
         V8_PROPERTY_ATTRIBUTE_DONTENUM |
@@ -304,33 +247,33 @@ CefViewClient::CefViewClient(CefRefPtr<CefBrowser> browser,
 
     // create function removeListener
     CefRefPtr<CefV8Value> funcRemoveEventListener =
-        CefV8Value::CreateFunction("removeEventListener", v8Handler_);
+        CefV8Value::CreateFunction("removeEventListener", mv8Handler);
     // add this function to window object
-    bridgeObject_->SetValue("removeEventListener",
+    mbridgeObject->SetValue("removeEventListener",
         funcRemoveEventListener,
         static_cast<CefV8Value::PropertyAttribute>(V8_PROPERTY_ATTRIBUTE_READONLY |
         V8_PROPERTY_ATTRIBUTE_DONTENUM |
         V8_PROPERTY_ATTRIBUTE_DONTDELETE));
 
     // mount the client object to the global context(usually the window object)
-    global->SetValue(name_.toStdU16String(),
-        bridgeObject_,
+    global->SetValue(mname.toStdU16String(),
+        mbridgeObject,
         static_cast<CefV8Value::PropertyAttribute>(V8_PROPERTY_ATTRIBUTE_READONLY |
         V8_PROPERTY_ATTRIBUTE_DONTENUM |
         V8_PROPERTY_ATTRIBUTE_DONTDELETE));
 
-    QString code = "console.info('[JSRuntime]:window." + name_ + " [object] created');";
-    frame_->ExecuteJavaScript(code.toStdU16String(), frame_->GetURL(), 0);
+    QString code = "console.info('[JSRuntime]:window." + mname + " [object] created');";
+    mframe->ExecuteJavaScript(code.toStdU16String(), mframe->GetURL(), 0);
 
     // create "__cefview_report_js_result__" function and mount it on the global context(window)
-    reportJSResultFunction_ = CefV8Value::CreateFunction("__cefview_report_js_result__", v8Handler_);
+    mreportJSResultFunction = CefV8Value::CreateFunction("__cefview_report_js_result__", mv8Handler);
     global->SetValue("__cefview_report_js_result__",
-        reportJSResultFunction_,
+        mreportJSResultFunction,
         static_cast<CefV8Value::PropertyAttribute>(V8_PROPERTY_ATTRIBUTE_READONLY |
         V8_PROPERTY_ATTRIBUTE_DONTENUM |
         V8_PROPERTY_ATTRIBUTE_DONTDELETE));
-    frame_->ExecuteJavaScript("console.info('[JSRuntime]:window.__cefview_report_js_result__ [function] created');",
-        frame_->GetURL(),
+    mframe->ExecuteJavaScript("console.info('[JSRuntime]:window.__cefview_report_js_result__ [function] created');",
+        mframe->GetURL(),
         0);
 }
 
@@ -446,30 +389,35 @@ CefRefPtr<CefValue> CefViewClient::V8ValueToCefValue(CefV8Value *v8Value)
         // TO-DO
         // currently not supported
     }
-    else if (v8Value->IsArray()) {
+    else if (v8Value->IsArray())
+    {
         auto s = v8Value->GetArrayLength();
         auto cefList = CefListValue::Create();
-        for (int i = 0; i < s; i++) {
+        for (int i = 0; i < s; i++)
+        {
             auto v8Val = v8Value->GetValue(i);
             auto cefVal = V8ValueToCefValue(v8Val.get());
             cefList->SetValue(i, cefVal);
         }
         cefValue->SetList(cefList);
     }
-    else if (v8Value->IsObject()) {
+    else if (v8Value->IsObject())
+    {
         CefDictionaryValue::KeyList keys;
         v8Value->GetKeys(keys);
         auto cefDict = CefDictionaryValue::Create();
-        for (auto &key : keys) {
+        for (auto &key : keys)
+        {
             auto v8Val = v8Value->GetValue(key);
             auto cefVal = V8ValueToCefValue(v8Val.get());
             cefDict->SetValue(key, cefVal.get());
         }
         cefValue->SetDictionary(cefDict);
     }
-    else
+    else {
         cefValue->SetNull();
-
+    }
+    
     return cefValue;
 }
 
@@ -498,8 +446,8 @@ void CefViewClient::AsyncExecuteNativeMethod(const CefV8ValueList &arguments)
     }
 
     // send the message
-    if (browser_)
-        frame_->SendProcessMessage(PID_BROWSER, msg);
+    if (mbrowser)
+        mframe->SendProcessMessage(PID_BROWSER, msg);
 }
 
 void CefViewClient::AsyncExecuteReportJSResult(const CefV8ValueList &arguments)
@@ -514,30 +462,35 @@ void CefViewClient::AsyncExecuteReportJSResult(const CefV8ValueList &arguments)
     CefRefPtr<CefListValue> args = msg->GetArgumentList();
 
     // push back the result value
-    for (std::size_t i = 0; i < arguments.size(); i++) {
+    for (std::size_t i = 0; i < arguments.size(); i++)
+    {
         auto cefValue = V8ValueToCefValue(arguments[i].get());
         args->SetValue(i, cefValue.get());
     }
 
     // send the message
-    if (browser_)
-        frame_->SendProcessMessage(PID_BROWSER, msg);
+    if (mbrowser)
+        mframe->SendProcessMessage(PID_BROWSER, msg);
 }
 
 void CefViewClient::AddEventListener(const CefString &name, const EventListener &listener)
 {
-    auto itListenerList = eventListenerListMap_.find(name);
-    if (itListenerList == eventListenerListMap_.end()) {
-        EventListenerList eventListenerList;
-        eventListenerList.push_back(listener);
-        eventListenerListMap_[name] = eventListenerList;
+    auto itListenerList = meventListenerListMap.find(name);
+    if (itListenerList == meventListenerListMap.end())
+    {
+        QList<EventListener> eventListenerList;
+        eventListenerList.append(listener);
+        meventListenerListMap[name] = eventListenerList;
     }
-    else {
-        EventListenerList &eventListenerList = itListenerList->second;
+    else
+    {
+        QList<EventListener> &eventListenerList = itListenerList.value();
         // does this listener exist?
         bool found = false;
-        for (auto item : eventListenerList) {
-            if (item.callback_->IsSame(listener.callback_)) {
+        for (auto item : eventListenerList)
+        {
+            if (item.callback->IsSame(listener.callback))
+            {
                 found = true;
                 break;
             }
@@ -550,11 +503,14 @@ void CefViewClient::AddEventListener(const CefString &name, const EventListener 
 
 void CefViewClient::RemoveEventListener(const CefString &name, const EventListener &listener)
 {
-    auto itListenerList = eventListenerListMap_.find(name);
-    if (itListenerList != eventListenerListMap_.end()) {
-        EventListenerList &eventListenerList = itListenerList->second;
-        for (auto itListener = eventListenerList.begin(); itListener != eventListenerList.end(); itListener++) {
-            if (itListener->callback_->IsSame(listener.callback_)) {
+    auto itListenerList = meventListenerListMap.find(name);
+    if (itListenerList != meventListenerListMap.end())
+    {
+        QList<EventListener> &eventListenerList = itListenerList.value();
+        for (auto itListener = eventListenerList.begin(); itListener != eventListenerList.end(); itListener++)
+        {
+            if (itListener->callback->IsSame(listener.callback))
+            {
                 eventListenerList.erase(itListener);
                 break;
             }
@@ -564,222 +520,27 @@ void CefViewClient::RemoveEventListener(const CefString &name, const EventListen
 
 void CefViewClient::ExecuteEventListener(const CefString eventName, CefRefPtr<CefListValue> args)
 {
-    // find the listeners
-    auto itListenerList = eventListenerListMap_.find(eventName);
-    if (itListenerList == eventListenerListMap_.end()) {
+    auto itListenerList = meventListenerListMap.find(eventName);
+    if (itListenerList == meventListenerListMap.end())
         return;
-    }
 
-    EventListenerList &eventListenerList = itListenerList->second;
-    for (auto listener : eventListenerList) {
-        listener.context_->Enter();
+    QList<EventListener> &eventListenerList = itListenerList.value();
+    for (auto listener : eventListenerList)
+    {
+        listener.context->Enter();
 
-        // convert argument list from CefValue to CefV8Value
         CefV8ValueList v8ArgList;
-        for (size_t i = 0; i < args->GetSize(); i++) {
+        for (size_t i = 0; i < args->GetSize(); i++)
+        {
             auto cefValue = args->GetValue(i);
             auto v8Value = CefValueToV8Value(cefValue.get());
             v8ArgList.push_back(v8Value.get());
         }
 
-        listener.callback_->ExecuteFunction(bridgeObject_, v8ArgList);
-        listener.context_->Exit();
+        listener.callback->ExecuteFunction(mbridgeObject, v8ArgList);
+        listener.context->Exit();
     }
 }
-
-class RenderDelegate : public AbstructRenderDelegate
-{
-    typedef std::unordered_map<int64_t, CefRefPtr<CefViewClient>> FrameID2CefClientMap;
-
-public:
-    RenderDelegate(const QString &objName);
-
-    void OnWebKitInitialized(CefRefPtr<CefViewRenderApp> app) override;
-
-    void OnContextCreated(CefRefPtr<CefViewRenderApp> app,
-        CefRefPtr<CefBrowser> browser,
-        CefRefPtr<CefFrame> frame,
-        CefRefPtr<CefV8Context> context) override;
-
-    void OnContextReleased(CefRefPtr<CefViewRenderApp> app,
-        CefRefPtr<CefBrowser> browser,
-        CefRefPtr<CefFrame> frame,
-        CefRefPtr<CefV8Context> context) override;
-
-    void OnFocusedNodeChanged(CefRefPtr<CefViewRenderApp> app,
-        CefRefPtr<CefBrowser> browser,
-        CefRefPtr<CefFrame> frame,
-        CefRefPtr<CefDOMNode> node) override;
-
-    bool OnProcessMessageReceived(CefRefPtr<CefViewRenderApp> app,
-        CefRefPtr<CefBrowser> browser,
-        CefRefPtr<CefFrame> frame,
-        CefProcessId source_process,
-        CefRefPtr<CefProcessMessage> message) override;
-
-protected:
-    bool OnTriggerEventNotifyMessage(CefRefPtr<CefBrowser> browser,
-        CefRefPtr<CefFrame> frame,
-        CefProcessId source_process,
-        CefRefPtr<CefProcessMessage> message);
-
-    void ExecuteEventListener(CefRefPtr<CefBrowser> browser,
-        CefRefPtr<CefFrame> frame,
-        const CefString &name,
-        CefRefPtr<CefListValue> args);
-
-private:
-    QString mbridgeName;
-    CefRefPtr<CefMessageRouterRendererSide> render_message_router_;
-    FrameID2CefClientMap frame_id_to_client_map_;
-    bool last_node_is_editable_;
-
-    IMPLEMENT_REFCOUNTING(RenderDelegate);
-};
-
-
-RenderDelegate::RenderDelegate(const QString &bridgeName)
-    : mbridgeName(bridgeName)
-{
-}
-
-void RenderDelegate::OnWebKitInitialized(CefRefPtr<CefViewRenderApp> app)
-{
-    CefMessageRouterConfig config;
-    config.js_query_function = "CefViewQuery";
-    config.js_cancel_function = "CefViewQueryCancel";
-    render_message_router_ = CefMessageRouterRendererSide::Create(config);
-}
-
-void RenderDelegate::OnContextCreated(CefRefPtr<CefViewRenderApp> app,
-    CefRefPtr<CefBrowser> browser,
-    CefRefPtr<CefFrame> frame,
-    CefRefPtr<CefV8Context> context)
-{
-    // [Javascript Context]
-    // V8 context for this frame has been initialized already,
-    // but the script of the page hasn't been executed now
-    render_message_router_->OnContextCreated(browser, frame, context);
-
-    // log this event
-    frame->ExecuteJavaScript("console.info('[JSRuntime]:frame context created')", frame->GetURL(), 0);
-
-    // binding bridge object and functions
-    auto frameId = frame->GetIdentifier();
-    auto it = frame_id_to_client_map_.find(frameId);
-    if (it == frame_id_to_client_map_.end()) {
-        // create and insert the bridge Object into this frame.window object
-        CefRefPtr<CefV8Value> objWindow = context->GetGlobal();
-        CefRefPtr<CefViewClient> objClient = new CefViewClient(browser, frame, objWindow, mbridgeName);
-        if (!objClient) {
-            qInfo("Failed to create the client object");
-            return;
-        }
-        frame_id_to_client_map_[frameId] = objClient;
-    }
-}
-
-void RenderDelegate::OnContextReleased(CefRefPtr<CefViewRenderApp> app,
-    CefRefPtr<CefBrowser> browser,
-    CefRefPtr<CefFrame> frame,
-    CefRefPtr<CefV8Context> context)
-{
-    render_message_router_->OnContextReleased(browser, frame, context);
-
-    auto frameId = frame->GetIdentifier();
-    auto it = frame_id_to_client_map_.find(frameId);
-    if (it != frame_id_to_client_map_.end()) {
-        frame_id_to_client_map_.erase(it);
-    }
-}
-
-void RenderDelegate::OnFocusedNodeChanged(CefRefPtr<CefViewRenderApp> app,
-    CefRefPtr<CefBrowser> browser,
-    CefRefPtr<CefFrame> frame,
-    CefRefPtr<CefDOMNode> node)
-{
-    bool is_editable = (node.get() && node->IsEditable());
-    if (is_editable != last_node_is_editable_) {
-        // Notify the browser of the change in focused element type.
-        last_node_is_editable_ = is_editable;
-        CefRefPtr<CefProcessMessage> message = CefProcessMessage::Create("kCefViewClientRenderFocusedNodeChangedMessage");
-        message->GetArgumentList()->SetBool(0, is_editable);
-        frame->SendProcessMessage(PID_BROWSER, message);
-    }
-}
-
-bool RenderDelegate::OnProcessMessageReceived(CefRefPtr<CefViewRenderApp> app,
-    CefRefPtr<CefBrowser> browser,
-    CefRefPtr<CefFrame> frame,
-    CefProcessId source_process,
-    CefRefPtr<CefProcessMessage> message)
-{
-    if (render_message_router_->OnProcessMessageReceived(browser, frame, source_process, message)) {
-        return true;
-    }
-
-    if (OnTriggerEventNotifyMessage(browser, frame, source_process, message)) {
-        return true;
-    }
-
-    return false;
-}
-
-bool RenderDelegate::OnTriggerEventNotifyMessage(CefRefPtr<CefBrowser> browser,
-    CefRefPtr<CefFrame> frame,
-    CefProcessId source_process,
-    CefRefPtr<CefProcessMessage> message)
-{
-    if (message->GetName() == "CefViewClientBrowser.TriggerEvent") {
-        CefRefPtr<CefListValue> args = message->GetArgumentList()->Copy();
-        //** arguments(CefValueList)
-        //** +------------+
-        //** | event name |
-        //** | event arg1 |
-        //** | event arg2 |
-        //** | event arg3 |
-        //** | event arg4 |
-        //** |    ...     |
-        //** |    ...     |
-        //** |    ...     |
-        //** |    ...     |
-        //** +------------+
-        if (!args || args->GetSize() <= 0) {
-            qInfo("Invalid message arguments, event name is required");
-            return true;
-        }
-
-        if (CefValueType::VTYPE_STRING != args->GetType(0)) {
-            qInfo("Invalid message arguments, invalid type for event name");
-            return true;
-        }
-
-        CefString name = args->GetString(0);
-        args->Remove(0);
-        ExecuteEventListener(browser, frame, name, args);
-
-        return true;
-    }
-
-    return false;
-}
-
-void RenderDelegate::ExecuteEventListener(CefRefPtr<CefBrowser> browser,
-    CefRefPtr<CefFrame> frame,
-    const CefString &name,
-    CefRefPtr<CefListValue> args)
-{
-    if (browser && frame) {
-        auto frameId = frame->GetIdentifier();
-        auto it = frame_id_to_client_map_.find(frameId);
-        if (it != frame_id_to_client_map_.end()) {
-            const CefRefPtr<CefViewClient> &objClient = it->second;
-            objClient->ExecuteEventListener(name, args);
-        }
-    }
-}
-
-
 
 
 
@@ -819,9 +580,22 @@ private:
         CefProcessId source_process,
         CefRefPtr<CefProcessMessage> message) override;
 
+protected:
+    bool OnTriggerEventNotifyMessage(CefRefPtr<CefBrowser> browser,
+        CefRefPtr<CefFrame> frame,
+        CefProcessId source_process,
+        CefRefPtr<CefProcessMessage> message);
+
+    void ExecuteEventListener(CefRefPtr<CefBrowser> browser,
+        CefRefPtr<CefFrame> frame,
+        const CefString &name,
+        CefRefPtr<CefListValue> args);
+    
 private:
     QString mbridgeName;
-    QList<CefRefPtr<RenderDelegate>> renderDelegates;
+    CefRefPtr<CefMessageRouterRendererSide> mrenderMessageRouter;
+    QMap<int, CefRefPtr<CefViewClient>> mframeIdClientMap;
+    bool mlastNodeIsEditable;
 
     IMPLEMENT_REFCOUNTING(CefViewRenderApp);
 };
@@ -829,7 +603,6 @@ private:
 CefViewRenderApp::CefViewRenderApp(const QString &bridgeName)
     : mbridgeName(bridgeName)
 {
-    renderDelegates.append(new RenderDelegate(bridgeName));
 }
 
 CefViewRenderApp::~CefViewRenderApp()
@@ -845,33 +618,24 @@ void CefViewRenderApp::OnWebKitInitialized()
 {
     CEF_REQUIRE_RENDERER_THREAD();
 
-    for (CefRefPtr<RenderDelegate> d : renderDelegates)
-        d->OnWebKitInitialized(this);
+    CefMessageRouterConfig config;
+    config.js_query_function = "CefViewQuery";
+    config.js_cancel_function = "CefViewQueryCancel";
+    mrenderMessageRouter = CefMessageRouterRendererSide::Create(config);
 }
 
 void CefViewRenderApp::OnBrowserCreated(CefRefPtr<CefBrowser> browser, CefRefPtr<CefDictionaryValue> extra_info)
 {
     CEF_REQUIRE_RENDERER_THREAD();
-    for (CefRefPtr<RenderDelegate> d : renderDelegates)
-        d->OnBrowserCreated(this, browser, extra_info);
 }
 
 void CefViewRenderApp::OnBrowserDestroyed(CefRefPtr<CefBrowser> browser)
 {
     CEF_REQUIRE_RENDERER_THREAD();
-    for (CefRefPtr<RenderDelegate> d : renderDelegates)
-        d->OnBrowserDestroyed(this, browser);
 }
 
 CefRefPtr<CefLoadHandler> CefViewRenderApp::GetLoadHandler()
 {
-    for (CefRefPtr<RenderDelegate> d : renderDelegates)
-    {
-        CefRefPtr<CefLoadHandler> loadHandler;
-        loadHandler = d->GetLoadHandler(this);
-        if (loadHandler.get())
-            return loadHandler;
-    }
     return nullptr;
 }
 
@@ -881,8 +645,29 @@ void CefViewRenderApp::OnContextCreated(CefRefPtr<CefBrowser> browser,
 {
     CEF_REQUIRE_RENDERER_THREAD();
 
-    for (CefRefPtr<RenderDelegate> d : renderDelegates)
-        d->OnContextCreated(this, browser, frame, context);
+    // [Javascript Context]
+    // V8 context for this frame has been initialized already,
+    // but the script of the page hasn't been executed now
+    mrenderMessageRouter->OnContextCreated(browser, frame, context);
+
+    // log this event
+    frame->ExecuteJavaScript("console.info('[JSRuntime]:frame context created')", frame->GetURL(), 0);
+
+    // binding bridge object and functions
+    auto frameId = frame->GetIdentifier();
+    auto it = mframeIdClientMap.find(frameId);
+    if (it == mframeIdClientMap.end())
+    {
+        // create and insert the bridge Object into this frame.window object
+        CefRefPtr<CefV8Value> objWindow = context->GetGlobal();
+        CefRefPtr<CefViewClient> objClient = new CefViewClient(browser, frame, objWindow, mbridgeName);
+        if (!objClient)
+        {
+            qInfo("Failed to create the client object");
+            return;
+        }
+        mframeIdClientMap[frameId] = objClient;
+    }
 }
 
 void CefViewRenderApp::OnContextReleased(CefRefPtr<CefBrowser> browser,
@@ -890,8 +675,12 @@ void CefViewRenderApp::OnContextReleased(CefRefPtr<CefBrowser> browser,
     CefRefPtr<CefV8Context> context)
 {
     CEF_REQUIRE_RENDERER_THREAD();
-    for (CefRefPtr<RenderDelegate> d : renderDelegates)
-        d->OnContextReleased(this, browser, frame, context);
+    mrenderMessageRouter->OnContextReleased(browser, frame, context);
+
+    auto frameId = frame->GetIdentifier();
+    auto it = mframeIdClientMap.find(frameId);
+    if (it != mframeIdClientMap.end())
+        mframeIdClientMap.erase(it);
 }
 
 void CefViewRenderApp::OnUncaughtException(CefRefPtr<CefBrowser> browser,
@@ -901,8 +690,6 @@ void CefViewRenderApp::OnUncaughtException(CefRefPtr<CefBrowser> browser,
     CefRefPtr<CefV8StackTrace> stackTrace)
 {
     CEF_REQUIRE_RENDERER_THREAD();
-    for (CefRefPtr<RenderDelegate> d : renderDelegates)
-        d->OnUncaughtException(this, browser, frame, context, exception, stackTrace);
 }
 
 void CefViewRenderApp::OnFocusedNodeChanged(CefRefPtr<CefBrowser> browser,
@@ -911,8 +698,15 @@ void CefViewRenderApp::OnFocusedNodeChanged(CefRefPtr<CefBrowser> browser,
 {
     CEF_REQUIRE_RENDERER_THREAD();
 
-    for (CefRefPtr<RenderDelegate> d : renderDelegates)
-        d->OnFocusedNodeChanged(this, browser, frame, node);
+    bool isEditable = (node.get() && node->IsEditable());
+    if (isEditable != mlastNodeIsEditable)
+    {
+        // Notify the browser of the change in focused element type.
+        mlastNodeIsEditable = isEditable;
+        CefRefPtr<CefProcessMessage> message = CefProcessMessage::Create("kCefViewClientRenderFocusedNodeChangedMessage");
+        message->GetArgumentList()->SetBool(0, isEditable);
+        frame->SendProcessMessage(PID_BROWSER, message);
+    }
 }
 
 bool CefViewRenderApp::OnProcessMessageReceived(CefRefPtr<CefBrowser> browser,
@@ -923,12 +717,67 @@ bool CefViewRenderApp::OnProcessMessageReceived(CefRefPtr<CefBrowser> browser,
     CEF_REQUIRE_RENDERER_THREAD();
     DCHECK_EQ(source_process, PID_BROWSER);
 
-    for (CefRefPtr<RenderDelegate> d : renderDelegates)
-    {
-        if (d->OnProcessMessageReceived(this, browser, frame, source_process, message))
-            return true;
-    }
+    if (mrenderMessageRouter->OnProcessMessageReceived(browser, frame, source_process, message))
+        return true;
+    
+    if (OnTriggerEventNotifyMessage(browser, frame, source_process, message))
+        return true;
+    
     return false;
+}
+
+bool CefViewRenderApp::OnTriggerEventNotifyMessage(CefRefPtr<CefBrowser> browser,
+    CefRefPtr<CefFrame> frame, CefProcessId source_process, CefRefPtr<CefProcessMessage> message)
+{
+    if (message->GetName() == "CefViewClientBrowser.TriggerEvent")
+    {
+        CefRefPtr<CefListValue> args = message->GetArgumentList()->Copy();
+        //** arguments(CefValueList)
+        //** +------------+
+        //** | event name |
+        //** | event arg1 |
+        //** | event arg2 |
+        //** | event arg3 |
+        //** | event arg4 |
+        //** |    ...     |
+        //** |    ...     |
+        //** |    ...     |
+        //** |    ...     |
+        //** +------------+
+        if (!args || args->GetSize() <= 0)
+        {
+            qInfo("Invalid message arguments, event name is required");
+            return true;
+        }
+
+        if (CefValueType::VTYPE_STRING != args->GetType(0))
+        {
+            qInfo("Invalid message arguments, invalid type for event name");
+            return true;
+        }
+
+        CefString name = args->GetString(0);
+        args->Remove(0);
+        ExecuteEventListener(browser, frame, name, args);
+
+        return true;
+    }
+
+    return false;
+}
+
+void CefViewRenderApp::ExecuteEventListener(CefRefPtr<CefBrowser> browser,
+    CefRefPtr<CefFrame> frame, const CefString &name, CefRefPtr<CefListValue> args)
+{
+    if (browser && frame)
+    {
+        auto frameId = frame->GetIdentifier();
+        auto it = mframeIdClientMap.find(frameId);
+        if (it != mframeIdClientMap.end()) {
+            const CefRefPtr<CefViewClient> &objClient = it.value();
+            objClient->ExecuteEventListener(name, args);
+        }
+    }
 }
 
 

@@ -6,6 +6,7 @@
 #include "CefWebEngineCore/CefWebEngineCoreGlobal.h"
 
 class CefWebEnginePrivate;
+class CefWebEnginePage;
 
 class CEFWEBENGINECORE_EXPORT CefWebEngine : public QObject
 {
@@ -16,6 +17,8 @@ public:
     ~CefWebEngine();
 
     static CefWebEngine *instance() { return self; }
+
+    CefWebEnginePage *createPage(const QUrl &url, quintptr windowId);
 
 private:
     Q_DISABLE_COPY(CefWebEngine);
