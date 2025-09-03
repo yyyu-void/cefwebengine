@@ -1,10 +1,5 @@
 ﻿#include <QCoreApplication>
 #include <QStandardPaths>
-#include <QTimer>
-#include <QThread>
-#include <QMutex>
-#include <QMap>
-#include <QSize>
 #include <QVariant>
 
 #include <include/cef_app.h>
@@ -32,7 +27,7 @@ CefWebEngine::CefWebEngine(QObject *parent)
 #if CEF_VERSION_MAJOR < 112
     CefEnableHighDPISupport();
 #endif
-    
+
     CefSettings settings;
     settings.no_sandbox = true;
     settings.multi_threaded_message_loop = true;
@@ -40,7 +35,7 @@ CefWebEngine::CefWebEngine(QObject *parent)
     settings.pack_loading_disabled = false;
     settings.external_message_pump = false;
     //settings.log_severity = LOGSEVERITY_DISABLE;
-    
+
     CefString(&settings.browser_subprocess_path) = subProcessPath.toStdU16String();
     CefString(&settings.cache_path) = QStandardPaths::writableLocation(QStandardPaths::CacheLocation).toStdU16String();
     CefString(&settings.root_cache_path) = QStandardPaths::writableLocation(QStandardPaths::CacheLocation).toStdU16String();
@@ -53,22 +48,25 @@ CefWebEngine::~CefWebEngine()
     CefShutdown();
 }
 
-CefWebEnginePage *CefWebEngine::createPage(const QUrl &url, quintptr windowId)
+CefWebEnginePage *CefWebEngine::createPage(const QUrl &url, quintptr windowId, bool init)
 {
     Q_D(CefWebEngine);
 
-    CefWindowInfo windowInfo;
-    windowInfo.SetAsChild((HWND)windowId, CefRect(0, 0, INT_MAX, INT_MAX));
+    if (init)
+    {
+        CefWindowInfo windowInfo;
+        windowInfo.SetAsChild((HWND)windowId, CefRect(0, 0, INT_MAX, INT_MAX));
 
-    CefBrowserSettings settings;
-    CefBrowserHost::CreateBrowser(windowInfo, d->mclient, "about:blank", settings, nullptr, nullptr);
+        CefBrowserSettings settings;
+        CefBrowserHost::CreateBrowser(windowInfo, d->mclient, "about:blank", settings, nullptr, nullptr);
+    }
+
     auto page = new CefWebEnginePage;
     page->load(url);
     page->setProperty("windowId", QVariant::fromValue(windowId));
-    connect(page, &CefWebEnginePage::destroyed, this, [this, page]() {
-        Q_D(CefWebEngine);
-        CefRefPtr<CefBrowser> browser = d->mbrowserPageMap.key(page);
-        d->mbrowserPageMap.remove(browser);
+    connect(page, &CefWebEnginePage::destroyed, this, [=]() {
+        d->mbrowserPageMap.remove(d->mbrowserPageMap.key(page));
+        d->mpages.removeAll(page);
     });
     d->mpages.append(page);
     return page;

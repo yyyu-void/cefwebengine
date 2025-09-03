@@ -27,7 +27,9 @@ void CefWebEngineView::setPage(CefWebEnginePage *page)
         if(!page->parent())
             page->setParent(this);
         
+        setWindowTitle(page->title());
         connect(page, &CefWebEnginePage::titleChanged, this, &CefWebEngineView::setWindowTitle);
+        connect(page, &CefWebEnginePage::newWindowRequested, this, &CefWebEngineView::newWindowRequested, Qt::BlockingQueuedConnection);
         page->resize(size() * devicePixelRatioF());
     }
 }

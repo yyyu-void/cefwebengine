@@ -1,17 +1,18 @@
 ﻿#include <QApplication>
+#include <QTimer>
+#include <QTabWidget>
 
 #include "CefWebEngineCore/CefWebEngine.h"
-#include "CefWebEngineWidgets/CefWebEngineView.h"
+#include "WebView.h"
 
-int main(int argc, char *argv[])
+int main(int argc, char *argv [])
 {
     QApplication app(argc, argv);
 
     CefWebEngine engine;
 
-    CefWebEngineView view;
-    view.resize(800, 600);
-    view.load(QUrl("https://www.baidu.com"));
+    WebView view;
+    view.resize(1024, 768);
     view.show();
 
     return app.exec();

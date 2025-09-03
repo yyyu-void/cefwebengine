@@ -18,6 +18,9 @@ public:
 
     void load(const QUrl &url);
 
+signals:
+    void newWindowRequested(const QUrl &url, CefWebEnginePage **page);
+
 protected:
     void resizeEvent(QResizeEvent *ev) override;
 

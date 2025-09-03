@@ -1,6 +1,7 @@
 ﻿#include <QSize>
 #include <QDebug>
 #include <QVariant>
+#include <QRect>
 
 #include <include/wrapper/cef_resource_manager.h>
 
@@ -100,41 +101,63 @@ bool InternalCefClient::OnBeforePopup(CefRefPtr<CefBrowser> browser, CefRefPtr<C
     const CefPopupFeatures &popupFeatures, CefWindowInfo &windowInfo, CefRefPtr<CefClient> &client,
     CefBrowserSettings &settings, CefRefPtr<CefDictionaryValue> &extra_info, bool *no_javascript_access)
 {
-    return false;
+    CEF_REQUIRE_UI_THREAD();
+
+    bool disableJSAccess = no_javascript_access ? *no_javascript_access : false;
+    bool cancel = true;
+
+    QUrl url = QString::fromStdString(target_url);
+    QString name = QString::fromStdString(target_frame_name);
+    auto rect = QRect(windowInfo.bounds.x, windowInfo.bounds.y, windowInfo.bounds.width, windowInfo.bounds.height);
+
+    if (rect.width() <= 0)
+        rect.setWidth(800);
+    if (rect.height() <= 0)
+        rect.setHeight(600);
+    
+    if (target_disposition == CefLifeSpanHandler::WindowOpenDisposition::WOD_NEW_POPUP) {
+        
+    }
+    else
+    {
+
+    }
+
+    quintptr targetWindow = (quintptr)GetParent(browser->GetHost()->GetWindowHandle());
+    if (CefWebEnginePage *page = findPage(targetWindow))
+    {
+        CefWebEnginePage *newPage = nullptr;
+        emit page->newWindowRequested(url, &newPage);
+        if (newPage)
+        {
+            quintptr parent = newPage->property("windowId").value<quintptr>();
+            windowInfo.SetAsChild((HWND)parent, windowInfo.bounds);
+            emit newPage->titleChanged(name);
+            cancel = false;
+        }
+    }
+
+    if (no_javascript_access)
+        *no_javascript_access = disableJSAccess;
+
+    return cancel;
 }
 
 void InternalCefClient::OnAfterCreated(CefRefPtr<CefBrowser> browser)
 {
-    mbrowsers[browser->GetIdentifier()] = browser;
+    quintptr browserParentWindow = (quintptr)GetParent(browser->GetHost()->GetWindowHandle());
+    if (browserParentWindow == 0)
+        return;
 
-    if(!mwebEngine->mbrowserPageMap.contains(browser))
+    if (!mwebEngine->mbrowserPageMap.contains(browser))
     {
-        for (CefWebEnginePage *page : mwebEngine->mpages)
+        if (CefWebEnginePage *page = findPage(browserParentWindow))
         {
-            quintptr windowId = page->property("windowId").value<quintptr>();
-            quintptr hwnd = (quintptr)GetParent(browser->GetHost()->GetWindowHandle());
-            qDebug() << "OnAfterCreated hwnd:" << hwnd << " windowId:" << windowId;
-            if (windowId == hwnd)
-            {
-                mwebEngine->mbrowserPageMap[browser] = page;
-                page->setBrowser(browser.get());
-                page->reload();
-                mwebEngine->mpages.removeOne(page);
-                break;
-            }
+            mwebEngine->mbrowserPageMap[browser] = page;
+            page->setBrowser(browser.get());
+            page->resize(page->size());
+            page->reload();
         }
-    }
-
-    if (CefWebEnginePage *page = mwebEngine->mbrowserPageMap.value(browser))
-    {
-        QSize viewSize = page->size();
-
-        HWND hwnd = browser->GetHost()->GetWindowHandle();
-        ::SetWindowPos(hwnd, nullptr, 0, 0, viewSize.width(), viewSize.height(), SWP_NOZORDER | SWP_NOMOVE);
-        browser->GetHost()->WasResized();
-
-        if (!page->url().isEmpty())
-            browser->GetMainFrame()->LoadURL(page->url().toString().toStdWString());
     }
 }
 
@@ -200,7 +223,7 @@ void InternalCefClient::OnAddressChange(CefRefPtr<CefBrowser> browser, CefRefPtr
 void InternalCefClient::OnTitleChange(CefRefPtr<CefBrowser> browser, const CefString &title)
 {
     if (CefWebEnginePage *page = mwebEngine->mbrowserPageMap.value(browser))
-        emit page->titleChanged(QString::fromStdString(title));
+        page->setTitle(QString::fromStdString(title));
 }
 
 void InternalCefClient::OnFaviconURLChange(CefRefPtr<CefBrowser> browser, const std::vector<CefString> &icon_urls)
@@ -439,4 +462,15 @@ void InternalCefClient::OnBeforeDownload(CefRefPtr<CefBrowser> browser,
 void InternalCefClient::OnDownloadUpdated(CefRefPtr<CefBrowser> browser,
     CefRefPtr<CefDownloadItem> download_item, CefRefPtr<CefDownloadItemCallback> callback)
 {
+}
+
+CefWebEnginePage *InternalCefClient::findPage(quintptr windowId) const
+{
+    for (CefWebEnginePage *page : mwebEngine->mpages)
+    {
+        quintptr id = page->property("windowId").value<quintptr>();
+        if (id == windowId)
+            return page;
+    }
+    return nullptr;
 }

@@ -21,7 +21,10 @@ public:
 
     void resize(const QSize &size);
     QSize size() const;
-    
+
+    void setTitle(const QString &title);
+    QString title() const;
+
 signals:
     void loadStarted();
     void loadProgressChanged(int progress);
@@ -33,6 +36,7 @@ signals:
     void renderProcessTerminated();
     void fullScreenRequested(bool fullScreen);
     void certificateError(const QString &error);
+    void newWindowRequested(const QUrl &url, CefWebEnginePage **page);
 
 private:
     void setBrowser(void *browser);

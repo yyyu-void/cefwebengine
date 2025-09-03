@@ -8,6 +8,8 @@
 #include <include/wrapper/cef_resource_manager.h>
 #include <include/wrapper/cef_message_router.h>
 
+class CefWebEnginePage;
+
 class CefViewQueryHandler : public CefBaseRefCounted, public CefMessageRouterBrowserSide::Handler
 {
     IMPLEMENT_REFCOUNTING(CefViewQueryHandler);
@@ -231,13 +233,15 @@ public:
         CefRefPtr<CefDownloadItemCallback> callback) override;
 
 private:
+    CefWebEnginePage *findPage(quintptr windowId) const;
+
+private:
     //CefRefPtr<CefViewBrowserApp> mapp;
     CefMessageRouterConfig mmessageRouterConfig;
     CefRefPtr<CefViewQueryHandler> mcefqueryHandler;
     CefRefPtr<CefMessageRouterBrowserSide> mmessageRouter;
     CefRefPtr<CefResourceManager> mresourceManager;
 
-    QMap<int, CefRefPtr<CefBrowser>> mbrowsers;
     CefWebEnginePrivate *mwebEngine;
 
     IMPLEMENT_REFCOUNTING(InternalCefClient);

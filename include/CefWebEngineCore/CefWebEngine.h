@@ -18,7 +18,7 @@ public:
 
     static CefWebEngine *instance() { return self; }
 
-    CefWebEnginePage *createPage(const QUrl &url, quintptr windowId);
+    CefWebEnginePage *createPage(const QUrl &url, quintptr windowId, bool init = true);
 
 private:
     Q_DISABLE_COPY(CefWebEngine);

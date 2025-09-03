@@ -18,6 +18,7 @@ public:
     CefRefPtr<CefBrowser> mbrowser;
     QUrl murl;
     QSize mviewSize;
+    QString mtitle;
 };
 
 CefWebEnginePagePrivate::CefWebEnginePagePrivate(CefWebEnginePage *q)
@@ -75,8 +76,8 @@ void CefWebEnginePage::resize(const QSize &size)
     d->mviewSize = size;
     if (!d->mbrowser)
         return;
-    HWND hwnd = d->mbrowser->GetHost()->GetWindowHandle();
-    ::SetWindowPos(hwnd, nullptr, 0, 0, size.width(), size.height(), SWP_NOZORDER | SWP_NOMOVE);
+    ::SetWindowPos(d->mbrowser->GetHost()->GetWindowHandle(),
+        nullptr, 0, 0, size.width(), size.height(), SWP_NOZORDER | SWP_NOMOVE);
     d->mbrowser->GetHost()->WasResized();
 }
 
@@ -84,4 +85,17 @@ QSize CefWebEnginePage::size() const
 {
     Q_D(const CefWebEnginePage);
     return d->mviewSize;
+}
+
+void CefWebEnginePage::setTitle(const QString &title)
+{
+    Q_D(CefWebEnginePage);
+    d->mtitle = title;
+    emit titleChanged(title);
+}
+
+QString CefWebEnginePage::title() const
+{
+    Q_D(const CefWebEnginePage);
+    return d->mtitle;
 }

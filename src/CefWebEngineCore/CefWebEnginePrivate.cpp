@@ -25,16 +25,16 @@ public:
     void Cancel() override;
 
 private:
-    std::string data_;
-    std::string mime_type_;
-    int offset_;
+    std::string mdata;
+    std::string mmimeType;
+    int moffset;
 
 private:
     IMPLEMENT_REFCOUNTING(SchemeHandler);
 };
 
 SchemeHandler::SchemeHandler()
-    : offset_(0)
+    : moffset(0)
 {
 }
 
@@ -42,11 +42,8 @@ bool SchemeHandler::Open(CefRefPtr<CefRequest> request, bool &handle_request, Ce
 {
     handle_request = true;
 
-    CefString cefStrUrl = request->GetURL();
-    //browserDelegate->processUrlRequest(cefStrUrl.ToString());
-
-    data_ = "ok";
-    mime_type_ = "text/html";
+    mdata = "ok";
+    mmimeType = "text/html";
 
     return true;
 }
@@ -54,24 +51,23 @@ bool SchemeHandler::Open(CefRefPtr<CefRequest> request, bool &handle_request, Ce
 void SchemeHandler::GetResponseHeaders(CefRefPtr<CefResponse> response, int64_t &response_length, CefString &redirectUrl)
 {
     CEF_REQUIRE_IO_THREAD();
-    DCHECK(!data_.empty());
-    response->SetMimeType(mime_type_);
+    DCHECK(!mdata.empty());
+    response->SetMimeType(mmimeType);
     response->SetStatus(200);
-    // Set the resulting response length
-    response_length = data_.length();
+    response_length = mdata.length();
 }
 
 bool SchemeHandler::Skip(int64_t bytes_to_skip, int64_t &bytes_skipped, CefRefPtr<CefResourceSkipCallback> callback)
 {
     bytes_skipped = 0;
 
-    offset_ += bytes_to_skip;
-    if (offset_ <= (int)data_.length()) {
+    moffset += bytes_to_skip;
+    if (moffset <= (int)mdata.length()) {
         bytes_skipped = bytes_to_skip;
     }
     else {
-        offset_ = (int)data_.length();
-        bytes_skipped = data_.length() - offset_;
+        moffset = (int)mdata.length();
+        bytes_skipped = mdata.length() - moffset;
     }
 
     return true;
@@ -80,11 +76,11 @@ bool SchemeHandler::Skip(int64_t bytes_to_skip, int64_t &bytes_skipped, CefRefPt
 bool SchemeHandler::Read(void *data_out, int bytes_to_read, int &bytes_read, CefRefPtr<CefResourceReadCallback> callback)
 {
     bytes_read = 0;
-    if (offset_ < (int)data_.length())
+    if (moffset < (int)mdata.length())
     {
-        int transfer_size = min(bytes_to_read, static_cast<int>(data_.length() - offset_));
-        memcpy(data_out, data_.c_str() + offset_, transfer_size);
-        offset_ += transfer_size;
+        int transfer_size = min(bytes_to_read, static_cast<int>(mdata.length() - moffset));
+        memcpy(data_out, mdata.c_str() + moffset, transfer_size);
+        moffset += transfer_size;
         bytes_read = transfer_size;
     }
     return bytes_read > 0;
@@ -158,7 +154,7 @@ void CefViewBrowserApp::OnContextInitialized()
 void CefViewBrowserApp::OnBeforeChildProcessLaunch(CefRefPtr<CefCommandLine> command_line)
 {
     if (mbridgeName.isEmpty())
-        mbridgeName = "CefViewClient";
+        mbridgeName = "CefWebEngine";
 
     command_line->AppendSwitchWithValue("bridge-obj-name", mbridgeName.toStdU16String());
 }

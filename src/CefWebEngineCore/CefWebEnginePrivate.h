@@ -1,13 +1,8 @@
 ﻿#pragma once
 
 #include <include/cef_app.h>
-#include <include/cef_browser.h>
-#include <include/cef_client.h>
-#include <include/wrapper/cef_resource_manager.h>
-#include <include/wrapper/cef_message_router.h>
 
 #include "CefWebEngineCore/CefWebEngine.h"
-
 #include "InternalCefClient.h"
 
 class CefWebEnginePage;
