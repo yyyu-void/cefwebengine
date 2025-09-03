@@ -40,5 +40,4 @@ public:
     CefRefPtr<CefViewBrowserApp> mapp;
     CefRefPtr<InternalCefClient> mclient;
     QList<CefWebEnginePage *> mpages;
-    QMap<CefRefPtr<CefBrowser>, CefWebEnginePage *> mbrowserPageMap;
 };

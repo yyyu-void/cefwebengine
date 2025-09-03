@@ -1,5 +1,6 @@
 ﻿#include <QTabWidget>
 #include <QTimer>
+#include <QTabBar>
 
 #include "CefWebEngineCore/CefWebEngine.h"
 #include "CefWebEngineWidgets/CefWebEngineView.h"
@@ -12,11 +13,14 @@ WebView::WebView(QWidget *parent)
 {
     setCentralWidget(mtabWidget);
     mtabWidget->setTabsClosable(true);
+    mtabWidget->setMovable(true);
+    mtabWidget->setDocumentMode(true);
+    mtabWidget->setElideMode(Qt::ElideRight);
     connect(mtabWidget, &QTabWidget::tabCloseRequested, this, [=](int index) {
         QWidget *widget = mtabWidget->widget(index);
         mtabWidget->removeTab(index);
-        if (widget)
-            widget->deleteLater();
+        if(widget)
+            delete widget;
     });
 
     auto view = new CefWebEngineView;
@@ -29,6 +33,30 @@ WebView::~WebView()
 {
 }
 
+void WebView::addPage(CefWebEngineView *view)
+{
+    int index = mtabWidget->addTab(view, view->windowIcon(), view->windowTitle());
+    mtabWidget->setCurrentIndex(index);
+    mtabWidget->setTabToolTip(index, view->windowTitle());
+    connect(view, &CefWebEngineView::windowTitleChanged, this, [=](const QString &title) {
+        int index = mtabWidget->indexOf(view);
+        mtabWidget->setTabText(index, title);
+        mtabWidget->setTabToolTip(index, title);
+    });
+    connect(view, &CefWebEngineView::windowIconChanged, this, [=](const QIcon &icon) {
+        int index = mtabWidget->indexOf(view);
+        mtabWidget->setTabIcon(index, icon);
+    });
+
+    auto action = new QAction(view);
+    action->setShortcut(QKeySequence("Ctrl+`"));
+    action->setShortcutContext(Qt::WindowShortcut);
+    view->addAction(action);
+    connect(action, &QAction::triggered, this, [=]() {
+        view->page()->showDevTools();
+    });
+}
+
 void WebView::setupSubView(const QUrl &url, CefWebEnginePage **page)
 {
     auto view = new CefWebEngineView;
@@ -36,10 +64,4 @@ void WebView::setupSubView(const QUrl &url, CefWebEnginePage **page)
     view->setPage(CefWebEngine::instance()->createPage(url, view->winId(), false));
     *page = view->page();
     QTimer::singleShot(0, this, [=]() { addPage(view); });
-}
-
-void WebView::addPage(CefWebEngineView *view)
-{
-    int index = mtabWidget->addTab(view, view->windowTitle());
-    mtabWidget->setCurrentIndex(index);
 }

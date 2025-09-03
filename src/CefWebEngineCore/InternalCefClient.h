@@ -112,7 +112,6 @@ public:
         const CefString &source,
         int line) override;
     bool OnAutoResize(CefRefPtr<CefBrowser> browser, const CefSize &new_size) override;
-    void OnLoadingProgressChange(CefRefPtr<CefBrowser> browser, double progress) override;
     bool OnCursorChange(CefRefPtr<CefBrowser> browser,
         CefCursorHandle cursor,
         cef_cursor_type_t type,
@@ -141,6 +140,7 @@ public:
         ErrorCode errorCode,
         const CefString &errorText,
         const CefString &failedUrl) override;
+    void OnLoadingProgressChange(CefRefPtr<CefBrowser> browser, double progress) override;
 
 public:
     CefRefPtr<CefRenderHandler> GetRenderHandler() override;
@@ -233,7 +233,7 @@ public:
         CefRefPtr<CefDownloadItemCallback> callback) override;
 
 private:
-    CefWebEnginePage *findPage(quintptr windowId) const;
+    CefWebEnginePage *findPage(CefRefPtr<CefBrowser> browser) const;
 
 private:
     //CefRefPtr<CefViewBrowserApp> mapp;

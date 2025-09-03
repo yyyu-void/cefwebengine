@@ -65,7 +65,6 @@ CefWebEnginePage *CefWebEngine::createPage(const QUrl &url, quintptr windowId, b
     page->load(url);
     page->setProperty("windowId", QVariant::fromValue(windowId));
     connect(page, &CefWebEnginePage::destroyed, this, [=]() {
-        d->mbrowserPageMap.remove(d->mbrowserPageMap.key(page));
         d->mpages.removeAll(page);
     });
     d->mpages.append(page);

@@ -25,21 +25,25 @@ public:
     void setTitle(const QString &title);
     QString title() const;
 
+    void showDevTools();
+
 signals:
     void loadStarted();
     void loadProgressChanged(int progress);
     void loadFinished(bool ok);
+    void errorOccurred(const QString &error);
+
     void titleChanged(const QString &title);
     void urlChanged(const QUrl &url);
-    void iconChanged(const QIcon &icon);
     void faviconUrlChanged(const QList<QUrl> &urls);
+
     void renderProcessTerminated();
     void fullScreenRequested(bool fullScreen);
-    void certificateError(const QString &error);
     void newWindowRequested(const QUrl &url, CefWebEnginePage **page);
 
 private:
     void setBrowser(void *browser);
+    bool hasBrowser() const;
 
 private:
     Q_DECLARE_PRIVATE(CefWebEnginePage);

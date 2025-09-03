@@ -2,6 +2,7 @@
 #include <QSize>
 
 #include <include/cef_browser.h>
+#include <include/cef_client.h>
 
 #include "CefWebEngineCore/CefWebEnginePage.h"
 
@@ -22,7 +23,8 @@ public:
 };
 
 CefWebEnginePagePrivate::CefWebEnginePagePrivate(CefWebEnginePage *q)
-    : q_ptr(q)
+    : q_ptr(q),
+    mtitle("页面")
 {
 }
 
@@ -48,6 +50,14 @@ void CefWebEnginePage::setBrowser(void *browser)
 {
     Q_D(CefWebEnginePage);
     d->mbrowser = reinterpret_cast<CefBrowser *>(browser);
+    resize(size());
+    reload();
+}
+
+bool CefWebEnginePage::hasBrowser() const
+{
+    Q_D(const CefWebEnginePage); 
+    return d->mbrowser != nullptr;
 }
 
 void CefWebEnginePage::load(const QUrl &url)
@@ -98,4 +108,16 @@ QString CefWebEnginePage::title() const
 {
     Q_D(const CefWebEnginePage);
     return d->mtitle;
+}
+
+void CefWebEnginePage::showDevTools()
+{
+    Q_D(CefWebEnginePage);
+    if (!d->mbrowser)
+        return;
+    
+    CefWindowInfo info;
+    CefBrowserSettings settings;
+    CefPoint point;
+    d->mbrowser->GetHost()->ShowDevTools(info, nullptr, settings, point);
 }

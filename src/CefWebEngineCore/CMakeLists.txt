@@ -4,7 +4,7 @@ project(CefWebEngineCore)
 include(../../cmake/qt.cmake)
 include(../../cmake/cef.cmake)
 
-find_package(Qt6 COMPONENTS Core)
+find_package(Qt6 COMPONENTS Gui)
 
 include_directories(../../include/)
 
@@ -18,5 +18,5 @@ add_definitions(-DCEFWEBENGINECORE_LIB)
 add_library(${PROJECT_NAME} SHARED ${SOURCE_FILE_LIST})
 
 target_link_libraries(${PROJECT_NAME} 
-    PUBLIC Qt::Core PRIVATE libcef libcef_dll_wrapper
+    PUBLIC Qt::Gui PRIVATE libcef libcef_dll_wrapper
 )

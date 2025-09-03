@@ -2,6 +2,7 @@
 #include <QDebug>
 #include <QVariant>
 #include <QRect>
+#include <QIcon>
 
 #include <include/wrapper/cef_resource_manager.h>
 
@@ -103,62 +104,35 @@ bool InternalCefClient::OnBeforePopup(CefRefPtr<CefBrowser> browser, CefRefPtr<C
 {
     CEF_REQUIRE_UI_THREAD();
 
-    bool disableJSAccess = no_javascript_access ? *no_javascript_access : false;
     bool cancel = true;
 
-    QUrl url = QString::fromStdString(target_url);
-    QString name = QString::fromStdString(target_frame_name);
-    auto rect = QRect(windowInfo.bounds.x, windowInfo.bounds.y, windowInfo.bounds.width, windowInfo.bounds.height);
-
-    if (rect.width() <= 0)
-        rect.setWidth(800);
-    if (rect.height() <= 0)
-        rect.setHeight(600);
-    
-    if (target_disposition == CefLifeSpanHandler::WindowOpenDisposition::WOD_NEW_POPUP) {
-        
+    if (target_disposition == CefLifeSpanHandler::WindowOpenDisposition::WOD_NEW_POPUP)
+    {
     }
     else
     {
-
     }
 
-    quintptr targetWindow = (quintptr)GetParent(browser->GetHost()->GetWindowHandle());
-    if (CefWebEnginePage *page = findPage(targetWindow))
+    if (CefWebEnginePage *page = findPage(browser))
     {
         CefWebEnginePage *newPage = nullptr;
-        emit page->newWindowRequested(url, &newPage);
+        emit page->newWindowRequested(QString::fromStdString(target_url), &newPage);
         if (newPage)
         {
             quintptr parent = newPage->property("windowId").value<quintptr>();
-            windowInfo.SetAsChild((HWND)parent, windowInfo.bounds);
-            emit newPage->titleChanged(name);
+            windowInfo.SetAsChild((HWND)parent, CefRect(0, 0, INT_MAX, INT_MAX));
             cancel = false;
         }
     }
-
-    if (no_javascript_access)
-        *no_javascript_access = disableJSAccess;
-
+    
     return cancel;
 }
 
 void InternalCefClient::OnAfterCreated(CefRefPtr<CefBrowser> browser)
 {
-    quintptr browserParentWindow = (quintptr)GetParent(browser->GetHost()->GetWindowHandle());
-    if (browserParentWindow == 0)
-        return;
-
-    if (!mwebEngine->mbrowserPageMap.contains(browser))
-    {
-        if (CefWebEnginePage *page = findPage(browserParentWindow))
-        {
-            mwebEngine->mbrowserPageMap[browser] = page;
-            page->setBrowser(browser.get());
-            page->resize(page->size());
-            page->reload();
-        }
-    }
+    CefWebEnginePage *page = findPage(browser);
+    if (page && !page->hasBrowser())
+        page->setBrowser(browser.get());
 }
 
 bool InternalCefClient::DoClose(CefRefPtr<CefBrowser> browser)
@@ -211,34 +185,37 @@ bool InternalCefClient::OnFileDialog(CefRefPtr<CefBrowser> browser,
 
 CefRefPtr<CefDisplayHandler> InternalCefClient::GetDisplayHandler()
 {
-    return CefRefPtr<CefDisplayHandler>();
+    return this;
 }
 
 void InternalCefClient::OnAddressChange(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const CefString &url)
 {
-    if (CefWebEnginePage *page = mwebEngine->mbrowserPageMap.value(browser))
+    if (CefWebEnginePage *page = findPage(browser))
         emit page->urlChanged(QString::fromStdString(url));
 }
 
 void InternalCefClient::OnTitleChange(CefRefPtr<CefBrowser> browser, const CefString &title)
 {
-    if (CefWebEnginePage *page = mwebEngine->mbrowserPageMap.value(browser))
+    if (CefWebEnginePage *page = findPage(browser))
         page->setTitle(QString::fromStdString(title));
 }
 
 void InternalCefClient::OnFaviconURLChange(CefRefPtr<CefBrowser> browser, const std::vector<CefString> &icon_urls)
 {
     QList<QUrl> urls;
-    for (auto &iconUrl : icon_urls)
-        urls.append(QString::fromStdString(iconUrl.ToString()));
+    for (const CefString &iconUrl : icon_urls)
+        urls.append(QString::fromStdString(iconUrl));
 
-    if (CefWebEnginePage *page = mwebEngine->mbrowserPageMap.value(browser))
+    if (urls.isEmpty())
+        return;
+    
+    if (CefWebEnginePage *page = findPage(browser))
         emit page->faviconUrlChanged(urls);
 }
 
 void InternalCefClient::OnFullscreenModeChange(CefRefPtr<CefBrowser> browser, bool fullscreen)
 {
-    if (CefWebEnginePage *page = mwebEngine->mbrowserPageMap.value(browser))
+    if (CefWebEnginePage *page = findPage(browser))
         emit page->fullScreenRequested(fullscreen);
 }
 
@@ -254,18 +231,15 @@ void InternalCefClient::OnStatusMessage(CefRefPtr<CefBrowser> browser, const Cef
 bool InternalCefClient::OnConsoleMessage(CefRefPtr<CefBrowser> browser,
     cef_log_severity_t level, const CefString &message, const CefString &source, int line)
 {
-    return false;
+    qInfo().noquote() << "CEF:" << QString::fromStdString(message)
+        << " at " << QString::fromStdString(source) << ":" << line;
+    
+    return true;
 }
 
 bool InternalCefClient::OnAutoResize(CefRefPtr<CefBrowser> browser, const CefSize &new_size)
 {
     return false;
-}
-
-void InternalCefClient::OnLoadingProgressChange(CefRefPtr<CefBrowser> browser, double progress)
-{
-    if (CefWebEnginePage *page = mwebEngine->mbrowserPageMap.value(browser))
-        emit page->loadProgressChanged(static_cast<int>(progress * 100));
 }
 
 bool InternalCefClient::OnCursorChange(CefRefPtr<CefBrowser> browser,
@@ -276,7 +250,7 @@ bool InternalCefClient::OnCursorChange(CefRefPtr<CefBrowser> browser,
 
 CefRefPtr<CefKeyboardHandler> InternalCefClient::GetKeyboardHandler()
 {
-    return CefRefPtr<CefKeyboardHandler>();
+    return this;
 }
 
 bool InternalCefClient::OnPreKeyEvent(CefRefPtr<CefBrowser> browser,
@@ -293,7 +267,7 @@ bool InternalCefClient::OnKeyEvent(CefRefPtr<CefBrowser> browser,
 
 CefRefPtr<CefLoadHandler> InternalCefClient::GetLoadHandler()
 {
-    return CefRefPtr<CefLoadHandler>();
+    return this;
 }
 
 void InternalCefClient::OnLoadingStateChange(CefRefPtr<CefBrowser> browser,
@@ -304,28 +278,38 @@ void InternalCefClient::OnLoadingStateChange(CefRefPtr<CefBrowser> browser,
 void InternalCefClient::OnLoadStart(CefRefPtr<CefBrowser> browser,
     CefRefPtr<CefFrame> frame, TransitionType transition_type)
 {
+    if (CefWebEnginePage *page = findPage(browser))
+        emit page->loadStarted();
 }
 
 void InternalCefClient::OnLoadEnd(CefRefPtr<CefBrowser> browser,
     CefRefPtr<CefFrame> frame, int httpStatusCode)
 {
-    if (CefWebEnginePage *page = mwebEngine->mbrowserPageMap.value(browser))
+    if (CefWebEnginePage *page = findPage(browser))
         emit page->loadFinished(true);
 }
 
 void InternalCefClient::OnLoadError(CefRefPtr<CefBrowser> browser,
     CefRefPtr<CefFrame> frame, ErrorCode errorCode, const CefString &errorText, const CefString &failedUrl)
 {
+    if (CefWebEnginePage *page = findPage(browser))
+        emit page->errorOccurred(QString::fromStdString(errorText));
+}
+
+void InternalCefClient::OnLoadingProgressChange(CefRefPtr<CefBrowser> browser, double progress)
+{
+    if (CefWebEnginePage *page = findPage(browser))
+        emit page->loadProgressChanged(static_cast<int>(progress * 100));
 }
 
 CefRefPtr<CefRenderHandler> InternalCefClient::GetRenderHandler()
 {
-    return CefRefPtr<CefRenderHandler>();
+    return this;
 }
 
 CefRefPtr<CefAccessibilityHandler> InternalCefClient::GetAccessibilityHandler()
 {
-    return CefRefPtr<CefAccessibilityHandler>();
+    return nullptr;
 }
 
 bool InternalCefClient::GetRootScreenRect(CefRefPtr<CefBrowser> browser, CefRect &rect)
@@ -464,12 +448,13 @@ void InternalCefClient::OnDownloadUpdated(CefRefPtr<CefBrowser> browser,
 {
 }
 
-CefWebEnginePage *InternalCefClient::findPage(quintptr windowId) const
+CefWebEnginePage *InternalCefClient::findPage(CefRefPtr<CefBrowser> browser) const
 {
+    quintptr targetWindow = (quintptr)GetParent(browser->GetHost()->GetWindowHandle());
     for (CefWebEnginePage *page : mwebEngine->mpages)
     {
         quintptr id = page->property("windowId").value<quintptr>();
-        if (id == windowId)
+        if (id == targetWindow)
             return page;
     }
     return nullptr;

@@ -1,6 +1,4 @@
 ﻿#include <QApplication>
-#include <QTimer>
-#include <QTabWidget>
 
 #include "CefWebEngineCore/CefWebEngine.h"
 #include "WebView.h"
