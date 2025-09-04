@@ -12,7 +12,6 @@ class CEFWEBENGINECORE_EXPORT CefWebEnginePage : public QObject
     Q_OBJECT
 
 public:
-    CefWebEnginePage(QObject *parent = nullptr);
     ~CefWebEnginePage();
 
     void load(const QUrl &url);
@@ -25,7 +24,7 @@ public:
     void setTitle(const QString &title);
     QString title() const;
 
-    void showDevTools();
+    void setDevToolsPage(CefWebEnginePage *page);
 
 signals:
     void loadStarted();
@@ -36,12 +35,18 @@ signals:
     void titleChanged(const QString &title);
     void urlChanged(const QUrl &url);
     void faviconUrlChanged(const QList<QUrl> &urls);
+    void statusChanged(const QString &message);
+    void toolTipChanged(const QString &message);
+    void cursorChanged(const QCursor &cursor);
 
-    void renderProcessTerminated();
-    void fullScreenRequested(bool fullScreen);
     void newWindowRequested(const QUrl &url, CefWebEnginePage **page);
+    void resizeRequested(const QSize &size, bool &accept);
+    void fullScreenRequested(bool fullScreen);
+    void renderProcessTerminated();
 
 private:
+    CefWebEnginePage(QObject *parent = nullptr);
+
     void setBrowser(void *browser);
     bool hasBrowser() const;
 
@@ -49,5 +54,6 @@ private:
     Q_DECLARE_PRIVATE(CefWebEnginePage);
     QScopedPointer<CefWebEnginePagePrivate> d_ptr;
 
+    friend class CefWebEngine;
     friend class InternalCefClient;
 };

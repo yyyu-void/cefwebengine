@@ -23,6 +23,7 @@ CefWebEngine::CefWebEngine(QObject *parent)
     self = this;
 
     QString subProcessPath = QCoreApplication::applicationDirPath() + "/CefWebEngineProcess.exe";
+    QString cachePath = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
 
 #if CEF_VERSION_MAJOR < 112
     CefEnableHighDPISupport();
@@ -36,15 +37,16 @@ CefWebEngine::CefWebEngine(QObject *parent)
     settings.external_message_pump = false;
     //settings.log_severity = LOGSEVERITY_DISABLE;
 
-    CefString(&settings.browser_subprocess_path) = subProcessPath.toStdU16String();
-    CefString(&settings.cache_path) = QStandardPaths::writableLocation(QStandardPaths::CacheLocation).toStdU16String();
-    CefString(&settings.root_cache_path) = QStandardPaths::writableLocation(QStandardPaths::CacheLocation).toStdU16String();
+    CefString(&settings.browser_subprocess_path) = subProcessPath.toStdString();
+    CefString(&settings.cache_path) = cachePath.toStdString();
+    CefString(&settings.root_cache_path) = cachePath.toStdString();
 
     CefInitialize(CefMainArgs(GetModuleHandle(nullptr)), settings, d->mapp, nullptr);
 }
 
 CefWebEngine::~CefWebEngine()
 {
+    self = nullptr;
     CefShutdown();
 }
 
@@ -62,8 +64,8 @@ CefWebEnginePage *CefWebEngine::createPage(const QUrl &url, quintptr windowId, b
     }
 
     auto page = new CefWebEnginePage;
-    page->load(url);
     page->setProperty("windowId", QVariant::fromValue(windowId));
+    page->load(url);
     connect(page, &CefWebEnginePage::destroyed, this, [=]() {
         d->mpages.removeAll(page);
     });

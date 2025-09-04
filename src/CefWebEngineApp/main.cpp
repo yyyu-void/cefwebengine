@@ -1,7 +1,7 @@
 ﻿#include <QApplication>
 
 #include "CefWebEngineCore/CefWebEngine.h"
-#include "WebView.h"
+#include "MainWindow.h"
 
 int main(int argc, char *argv [])
 {
@@ -9,9 +9,9 @@ int main(int argc, char *argv [])
 
     CefWebEngine engine;
 
-    WebView view;
-    view.resize(1024, 768);
-    view.show();
+    MainWindow window;
+    window.resize(1024, 768);
+    window.show();
 
     return app.exec();
 }

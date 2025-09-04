@@ -28,9 +28,28 @@ void CefWebEngineView::setPage(CefWebEnginePage *page)
             page->setParent(this);
         
         setWindowTitle(page->title());
-        connect(page, &CefWebEnginePage::titleChanged, this, &CefWebEngineView::setWindowTitle);
-        connect(page, &CefWebEnginePage::newWindowRequested, this, &CefWebEngineView::newWindowRequested, Qt::BlockingQueuedConnection);
         page->resize(size() * devicePixelRatioF());
+
+        connect(page, &CefWebEnginePage::loadStarted, this, &CefWebEngineView::loadStarted);
+        connect(page, &CefWebEnginePage::loadProgressChanged, this, &CefWebEngineView::loadProgressChanged);
+        connect(page, &CefWebEnginePage::loadFinished, this, &CefWebEngineView::loadFinished);
+        connect(page, &CefWebEnginePage::errorOccurred, this, &CefWebEngineView::errorOccurred);
+
+        connect(page, &CefWebEnginePage::titleChanged, this, &CefWebEngineView::titleChanged);
+        connect(page, &CefWebEnginePage::urlChanged, this, &CefWebEngineView::urlChanged);
+        connect(page, &CefWebEnginePage::faviconUrlChanged, this, &CefWebEngineView::faviconUrlChanged);
+        connect(page, &CefWebEnginePage::toolTipChanged, this, &CefWebEngineView::toolTipChanged);
+        connect(page, &CefWebEnginePage::cursorChanged, this, &CefWebEngineView::cursorChanged);
+
+        connect(page, &CefWebEnginePage::newWindowRequested, this, &CefWebEngineView::newWindowRequested, Qt::BlockingQueuedConnection);
+        connect(page, &CefWebEnginePage::resizeRequested, this, &CefWebEngineView::resizeRequested, Qt::BlockingQueuedConnection);
+        connect(page, &CefWebEnginePage::fullScreenRequested, this, &CefWebEngineView::fullScreenRequested);
+        connect(page, &CefWebEnginePage::renderProcessTerminated, this, &CefWebEngineView::renderProcessTerminated);
+
+        connect(page, &CefWebEnginePage::titleChanged, this, &CefWebEngineView::setWindowTitle);
+
+        // frameless mode connections
+        // connect(page, &CefWebEnginePage::cursorChanged, this, &CefWebEngineView::setCursor);
     }
 }
 

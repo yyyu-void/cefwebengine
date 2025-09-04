@@ -1,5 +1,6 @@
 ﻿#include <QDebug>
 #include <QSize>
+#include <QVariant>
 
 #include <include/cef_browser.h>
 #include <include/cef_client.h>
@@ -64,8 +65,8 @@ void CefWebEnginePage::load(const QUrl &url)
 {
     Q_D(CefWebEnginePage);
     d->murl = url;
-    if (d->mbrowser)
-        d->mbrowser->GetMainFrame()->LoadURL(url.toString().toStdWString());
+    if (d->mbrowser && !url.isEmpty())
+        d->mbrowser->GetMainFrame()->LoadURL(url.toString().toStdString());
 }
 
 void CefWebEnginePage::reload()
@@ -110,14 +111,17 @@ QString CefWebEnginePage::title() const
     return d->mtitle;
 }
 
-void CefWebEnginePage::showDevTools()
+void CefWebEnginePage::setDevToolsPage(CefWebEnginePage *page)
 {
     Q_D(CefWebEnginePage);
     if (!d->mbrowser)
         return;
-    
+
+    auto winId = (HWND)page->property("windowId").value<quintptr>();
+
     CefWindowInfo info;
+    info.SetAsChild(winId, CefRect(0, 0, INT_MAX, INT_MAX));
+
     CefBrowserSettings settings;
-    CefPoint point;
-    d->mbrowser->GetHost()->ShowDevTools(info, nullptr, settings, point);
+    d->mbrowser->GetHost()->ShowDevTools(info, nullptr, settings, CefPoint());
 }

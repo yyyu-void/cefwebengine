@@ -3,6 +3,7 @@
 #include <QVariant>
 #include <QRect>
 #include <QIcon>
+#include <QCursor>
 
 #include <include/wrapper/cef_resource_manager.h>
 
@@ -11,6 +12,66 @@
 
 #include "InternalCefClient.h"
 #include "CefWebEnginePrivate.h"
+
+
+Qt::CursorShape toQCursorShape(cef_cursor_type_t type)
+{
+    static Qt::CursorShape d[] = {
+      Qt::ArrowCursor,        // CT_POINTER = 0,
+      Qt::CrossCursor,        // CT_CROSS,
+      Qt::PointingHandCursor, // CT_HAND,
+      Qt::IBeamCursor,        // CT_IBEAM,
+      Qt::WaitCursor,         // CT_WAIT,
+      Qt::WhatsThisCursor,    // CT_HELP,
+      Qt::SizeHorCursor,      // CT_EASTRESIZE,
+      Qt::SizeVerCursor,      // CT_NORTHRESIZE,
+      Qt::SizeBDiagCursor,    // CT_NORTHEASTRESIZE,
+      Qt::SizeFDiagCursor,    // CT_NORTHWESTRESIZE,
+      Qt::SizeVerCursor,      // CT_SOUTHRESIZE,
+      Qt::SizeFDiagCursor,    // CT_SOUTHEASTRESIZE,
+      Qt::SizeBDiagCursor,    // CT_SOUTHWESTRESIZE,
+      Qt::SizeHorCursor,      // CT_WESTRESIZE,
+      Qt::SizeVerCursor,      // CT_NORTHSOUTHRESIZE,
+      Qt::SizeHorCursor,      // CT_EASTWESTRESIZE,
+      Qt::SizeAllCursor,      // CT_NORTHEASTSOUTHWESTRESIZE,
+      Qt::SizeAllCursor,      // CT_NORTHWESTSOUTHEASTRESIZE,
+      Qt::SplitHCursor,       // CT_COLUMNRESIZE,
+      Qt::SplitVCursor,       // CT_ROWRESIZE,
+      Qt::ArrowCursor,        // CT_MIDDLEPANNING,
+      Qt::ArrowCursor,        // CT_EASTPANNING,
+      Qt::ArrowCursor,        // CT_NORTHPANNING,
+      Qt::ArrowCursor,        // CT_NORTHEASTPANNING,
+      Qt::ArrowCursor,        // CT_NORTHWESTPANNING,
+      Qt::ArrowCursor,        // CT_SOUTHPANNING,
+      Qt::ArrowCursor,        // CT_SOUTHEASTPANNING,
+      Qt::ArrowCursor,        // CT_SOUTHWESTPANNING,
+      Qt::ArrowCursor,        // CT_WESTPANNING,
+      Qt::ArrowCursor,        // CT_MOVE,
+      Qt::ArrowCursor,        // CT_VERTICALTEXT,
+      Qt::ArrowCursor,        // CT_CELL,
+      Qt::ArrowCursor,        // CT_CONTEXTMENU,
+      Qt::ArrowCursor,        // CT_ALIAS,
+      Qt::ArrowCursor,        // CT_PROGRESS,
+      Qt::ArrowCursor,        // CT_NODROP,
+      Qt::ArrowCursor,        // CT_COPY,
+      Qt::ArrowCursor,        // CT_NONE,
+      Qt::ForbiddenCursor,    // CT_NOTALLOWED,
+      Qt::ArrowCursor,        // CT_ZOOMIN,
+      Qt::ArrowCursor,        // CT_ZOOMOUT,
+      Qt::OpenHandCursor,     // CT_GRAB,
+      Qt::ClosedHandCursor,   // CT_GRABBING,
+      Qt::ArrowCursor,        // CT_MIDDLE_PANNING_VERTICAL,
+      Qt::ArrowCursor,        // CT_MIDDLE_PANNING_HORIZONTAL,
+      Qt::ArrowCursor,        // CT_CUSTOM,
+      Qt::ArrowCursor,        // CT_DND_NONE,
+      Qt::DragMoveCursor,     // CT_DND_MOVE,
+      Qt::DragCopyCursor,     // CT_DND_COPY,
+      Qt::DragLinkCursor,     // CT_DND_LINK,
+    };
+    return d[type];
+}
+
+
 
 CefViewQueryHandler::CefViewQueryHandler()
 {
@@ -53,7 +114,8 @@ bool CefViewQueryHandler::Response(int64_t query, bool success, const CefString 
     CefRefPtr<Callback> cb;
     mmutex.lock();
     auto it = mcallbacks.find(query);
-    if (it != mcallbacks.end()) {
+    if (it != mcallbacks.end())
+    {
         cb = it.value();
         mcallbacks.erase(it);
     }
@@ -87,8 +149,6 @@ InternalCefClient::InternalCefClient(CefWebEnginePrivate *webEngine)
 InternalCefClient::~InternalCefClient()
 {
     mmessageRouter->RemoveHandler(mcefqueryHandler.get());
-    mmessageRouter = nullptr;
-    mcefqueryHandler = nullptr;
 }
 
 CefRefPtr<CefLifeSpanHandler> InternalCefClient::GetLifeSpanHandler()
@@ -221,11 +281,16 @@ void InternalCefClient::OnFullscreenModeChange(CefRefPtr<CefBrowser> browser, bo
 
 bool InternalCefClient::OnTooltip(CefRefPtr<CefBrowser> browser, CefString &text)
 {
+    if (CefWebEnginePage *page = findPage(browser))
+        emit page->toolTipChanged(QString::fromStdString(text));
+
     return false;
 }
 
 void InternalCefClient::OnStatusMessage(CefRefPtr<CefBrowser> browser, const CefString &value)
 {
+    if (CefWebEnginePage *page = findPage(browser))
+        emit page->statusChanged(QString::fromStdString(value));
 }
 
 bool InternalCefClient::OnConsoleMessage(CefRefPtr<CefBrowser> browser,
@@ -239,12 +304,25 @@ bool InternalCefClient::OnConsoleMessage(CefRefPtr<CefBrowser> browser,
 
 bool InternalCefClient::OnAutoResize(CefRefPtr<CefBrowser> browser, const CefSize &new_size)
 {
-    return false;
+    bool cancel = true;
+    if (CefWebEnginePage *page = findPage(browser))
+    {
+        bool accept = false;
+        emit page->resizeRequested(QSize(new_size.width, new_size.height), accept);
+        cancel = !accept;
+    }
+    return cancel;
 }
 
 bool InternalCefClient::OnCursorChange(CefRefPtr<CefBrowser> browser,
     CefCursorHandle cursor, cef_cursor_type_t type, const CefCursorInfo &custom_cursor_info)
 {
+    if (type == CT_CUSTOM)
+        return false;
+
+    if (CefWebEnginePage *page = findPage(browser))
+        emit page->cursorChanged(toQCursorShape(type));
+    
     return false;
 }
 
@@ -286,7 +364,7 @@ void InternalCefClient::OnLoadEnd(CefRefPtr<CefBrowser> browser,
     CefRefPtr<CefFrame> frame, int httpStatusCode)
 {
     if (CefWebEnginePage *page = findPage(browser))
-        emit page->loadFinished(true);
+        emit page->loadFinished(httpStatusCode == 1692005495);
 }
 
 void InternalCefClient::OnLoadError(CefRefPtr<CefBrowser> browser,

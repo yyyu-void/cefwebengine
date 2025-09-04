@@ -8,6 +8,7 @@
 #include <include/wrapper/cef_resource_manager.h>
 #include <include/wrapper/cef_message_router.h>
 
+class CefWebEnginePrivate;
 class CefWebEnginePage;
 
 class CefViewQueryHandler : public CefBaseRefCounted, public CefMessageRouterBrowserSide::Handler

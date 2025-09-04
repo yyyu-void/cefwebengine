@@ -161,7 +161,7 @@ void CefViewBrowserApp::OnBeforeChildProcessLaunch(CefRefPtr<CefCommandLine> com
 
 void CefViewBrowserApp::OnScheduleMessagePumpWork(int64_t delay_ms)
 {
-    auto delay = qMax((int64_t)0, qMin(delay_ms, 1000 / 60));
+    int64_t delay = qMax((int64_t)0, qMin(delay_ms, 1000 / 60));
     QTimer::singleShot(delay, []() { CefDoMessageLoopWork(); });
 }
 
