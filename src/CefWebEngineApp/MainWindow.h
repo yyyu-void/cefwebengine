@@ -21,7 +21,6 @@ public slots:
 
 private slots:
     void setupSubView(const QUrl &url, CefWebEnginePage **page);
-    void updateWebViewUrl();
     void setupCurrentView();
     void executeActions(QAction *action);
 

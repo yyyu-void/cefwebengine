@@ -46,7 +46,10 @@ MainWindow::MainWindow(QWidget *parent)
     ui->statusbar->addPermanentWidget(mprogressBar);
     mprogressBar->hide();
 
-    connect(ui->lineEdit_url, &QLineEdit::returnPressed, this, &MainWindow::updateWebViewUrl);
+    connect(ui->lineEdit_url, &QLineEdit::returnPressed, this, [this]() {
+        if (mcurrentView)
+            mcurrentView->load(QUrl(ui->lineEdit_url->text()));
+    });
     connect(ui->tabWidget, &QTabWidget::currentChanged, this, &MainWindow::setupCurrentView);
     connect(ui->menu_help, &QMenu::triggered, this, &MainWindow::executeActions);
 }
@@ -54,12 +57,6 @@ MainWindow::MainWindow(QWidget *parent)
 MainWindow::~MainWindow()
 {
     delete ui;
-}
-
-void MainWindow::updateWebViewUrl()
-{
-    if(mcurrentView)
-        mcurrentView->load(QUrl(ui->lineEdit_url->text()));
 }
 
 void MainWindow::setupCurrentView()
