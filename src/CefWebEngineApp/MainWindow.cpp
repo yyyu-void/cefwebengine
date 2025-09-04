@@ -8,16 +8,6 @@
 #include "MainWindow.h"
 #include "ui_MainWindow.h"
 
-static void showDevTools(CefWebEngineView *view)
-{
-    auto devView = new CefWebEngineView;
-    devView->setAttribute(Qt::WA_DeleteOnClose);
-    devView->setWindowTitle("开发者工具");
-    devView->setFixedWindowTitleEnable(true);
-    view->page()->setDevToolsPage(devView->setupEmptyPage(QUrl()));
-    devView->show();
-}
-
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent),
     ui(new Ui_MainWindow),
@@ -58,6 +48,30 @@ MainWindow::~MainWindow()
     delete ui;
 }
 
+void MainWindow::addTabPage(CefWebEngineView *view)
+{
+    int index = ui->tabWidget->addTab(view, view->windowIcon(), view->windowTitle());
+    ui->tabWidget->setCurrentIndex(index);
+    ui->tabWidget->setTabToolTip(index, view->windowTitle());
+    connect(view, &CefWebEngineView::windowTitleChanged, this, [=](const QString &title) {
+        int index = ui->tabWidget->indexOf(view);
+        ui->tabWidget->setTabText(index, title);
+        ui->tabWidget->setTabToolTip(index, title);
+    });
+    connect(view, &CefWebEngineView::windowIconChanged, this, [=](const QIcon &icon) {
+        int index = ui->tabWidget->indexOf(view);
+        ui->tabWidget->setTabIcon(index, icon);
+    });
+}
+
+void MainWindow::setupSubView(const QUrl &url, CefWebEnginePage **page)
+{
+    auto view = new CefWebEngineView;
+    connect(view, &CefWebEngineView::newWindowRequested, this, &MainWindow::setupSubView);
+    *page = view->setupEmptyPage(url);
+    QTimer::singleShot(0, this, [=]() { addTabPage(view); });
+}
+
 void MainWindow::setupCurrentView()
 {
     for (const QMetaObject::Connection &con : mconns)
@@ -88,30 +102,13 @@ void MainWindow::executeActions(QAction *action)
     if (name == "openDevToolsAction")
     {
         if (mcurrentView)
-            showDevTools(mcurrentView);
+        {
+            auto devView = new CefWebEngineView;
+            devView->setAttribute(Qt::WA_DeleteOnClose);
+            devView->setWindowTitle("开发者工具");
+            devView->setFixedWindowTitleEnable(true);
+            mcurrentView->page()->setDevToolsPage(devView->setupEmptyPage(QUrl()));
+            devView->show();
+        }
     }
-}
-
-void MainWindow::addTabPage(CefWebEngineView *view)
-{
-    int index = ui->tabWidget->addTab(view, view->windowIcon(), view->windowTitle());
-    ui->tabWidget->setCurrentIndex(index);
-    ui->tabWidget->setTabToolTip(index, view->windowTitle());
-    connect(view, &CefWebEngineView::windowTitleChanged, this, [=](const QString &title) {
-        int index = ui->tabWidget->indexOf(view);
-        ui->tabWidget->setTabText(index, title);
-        ui->tabWidget->setTabToolTip(index, title);
-    });
-    connect(view, &CefWebEngineView::windowIconChanged, this, [=](const QIcon &icon) {
-        int index = ui->tabWidget->indexOf(view);
-        ui->tabWidget->setTabIcon(index, icon);
-    });
-}
-
-void MainWindow::setupSubView(const QUrl &url, CefWebEnginePage **page)
-{
-    auto view = new CefWebEngineView;
-    connect(view, &CefWebEngineView::newWindowRequested, this, &MainWindow::setupSubView);
-    *page = view->setupEmptyPage(url);
-    QTimer::singleShot(0, this, [=]() { addTabPage(view); });
 }
