@@ -19,7 +19,9 @@ WebView::WebView(QWidget *parent)
     connect(mtabWidget, &QTabWidget::tabCloseRequested, this, [=](int index) {
         QWidget *widget = mtabWidget->widget(index);
         mtabWidget->removeTab(index);
-        if(widget)
+        // qt bug 将 parent 设为 nullptr，否则删除时导致整个窗口关闭。
+        widget->setParent(nullptr);
+        if (widget)
             delete widget;
     });
 
