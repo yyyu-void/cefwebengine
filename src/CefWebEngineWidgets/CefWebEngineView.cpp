@@ -28,9 +28,6 @@ void CefWebEngineView::setPage(CefWebEnginePage *page)
         if(!page->parent())
             page->setParent(this);
         
-        setWindowTitle(page->title());
-        page->resize(size() * devicePixelRatioF());
-
         connect(page, &CefWebEnginePage::loadStarted, this, &CefWebEngineView::loadStarted);
         connect(page, &CefWebEnginePage::loadProgressChanged, this, &CefWebEngineView::loadProgressChanged);
         connect(page, &CefWebEnginePage::loadFinished, this, &CefWebEngineView::loadFinished);
@@ -48,7 +45,11 @@ void CefWebEngineView::setPage(CefWebEnginePage *page)
         connect(page, &CefWebEnginePage::renderProcessTerminated, this, &CefWebEngineView::renderProcessTerminated);
 
         if (!mfixWindowTitle)
+        {
+            setWindowTitle(page->title());
             connect(page, &CefWebEnginePage::titleChanged, this, &CefWebEngineView::setWindowTitle);
+        }
+        page->resize(size() * devicePixelRatioF());
 
         // frameless mode connections
         // connect(page, &CefWebEnginePage::cursorChanged, this, &CefWebEngineView::setCursor);
