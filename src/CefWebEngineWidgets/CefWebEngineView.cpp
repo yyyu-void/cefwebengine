@@ -5,7 +5,8 @@
 
 CefWebEngineView::CefWebEngineView(QWidget *parent)
     : QWidget(parent),
-    mpage(nullptr)
+    mpage(nullptr),
+    mfixWindowTitle(false)
 {
     setAttribute(Qt::WA_NativeWindow);
     setFocusPolicy(Qt::StrongFocus);
@@ -46,11 +47,20 @@ void CefWebEngineView::setPage(CefWebEnginePage *page)
         connect(page, &CefWebEnginePage::fullScreenRequested, this, &CefWebEngineView::fullScreenRequested);
         connect(page, &CefWebEnginePage::renderProcessTerminated, this, &CefWebEngineView::renderProcessTerminated);
 
-        connect(page, &CefWebEnginePage::titleChanged, this, &CefWebEngineView::setWindowTitle);
+        if (!mfixWindowTitle)
+            connect(page, &CefWebEnginePage::titleChanged, this, &CefWebEngineView::setWindowTitle);
 
         // frameless mode connections
         // connect(page, &CefWebEnginePage::cursorChanged, this, &CefWebEngineView::setCursor);
     }
+}
+
+CefWebEnginePage *CefWebEngineView::setupEmptyPage(const QUrl &url)
+{
+    if (mpage)
+        return mpage;
+    setPage(CefWebEngine::instance()->createPage(url, winId(), false));
+    return page();
 }
 
 void CefWebEngineView::load(const QUrl &url)

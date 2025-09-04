@@ -3,7 +3,6 @@
 #include <QTabBar>
 #include <QProgressBar>
 
-#include "CefWebEngineCore/CefWebEngine.h"
 #include "CefWebEngineWidgets/CefWebEngineView.h"
 
 #include "MainWindow.h"
@@ -13,9 +12,9 @@ static void showDevTools(CefWebEngineView *view)
 {
     auto devView = new CefWebEngineView;
     devView->setAttribute(Qt::WA_DeleteOnClose);
-    devView->setPage(CefWebEngine::instance()->createPage(QUrl(), devView->winId(), false));
     devView->setWindowTitle("开发者工具");
-    view->page()->setDevToolsPage(devView->page());
+    devView->setFixedWindowTitleEnable(true);
+    view->page()->setDevToolsPage(devView->setupEmptyPage(QUrl()));
     devView->show();
 }
 
@@ -113,7 +112,6 @@ void MainWindow::setupSubView(const QUrl &url, CefWebEnginePage **page)
 {
     auto view = new CefWebEngineView;
     connect(view, &CefWebEngineView::newWindowRequested, this, &MainWindow::setupSubView);
-    view->setPage(CefWebEngine::instance()->createPage(url, view->winId(), false));
-    *page = view->page();
+    *page = view->setupEmptyPage(url);
     QTimer::singleShot(0, this, [=]() { addTabPage(view); });
 }

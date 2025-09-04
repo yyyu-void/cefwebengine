@@ -15,8 +15,11 @@ public:
 
     void setPage(CefWebEnginePage *);
     CefWebEnginePage *page() const { return mpage; }
+    CefWebEnginePage *setupEmptyPage(const QUrl &url);
 
     void load(const QUrl &url);
+
+    void setFixedWindowTitleEnable(bool enable) { mfixWindowTitle = enable; }
 
 signals:
     void loadStarted();
@@ -41,4 +44,5 @@ protected:
 
 private:
     CefWebEnginePage *mpage;
+    bool mfixWindowTitle;
 };

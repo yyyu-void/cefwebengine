@@ -5,9 +5,8 @@
 #include <include/cef_browser.h>
 #include <include/cef_client.h>
 
+#include "CefWebEngineCore/CefWebEngine.h"
 #include "CefWebEngineCore/CefWebEnginePage.h"
-
-class CefWebEngineClient;
 
 class CefWebEnginePagePrivate
 {
@@ -53,6 +52,12 @@ void CefWebEnginePage::setBrowser(void *browser)
     d->mbrowser = reinterpret_cast<CefBrowser *>(browser);
     resize(size());
     reload();
+}
+
+void *CefWebEnginePage::browser() const
+{
+    Q_D(const CefWebEnginePage); 
+    return d->mbrowser.get();
 }
 
 bool CefWebEnginePage::hasBrowser() const
@@ -116,12 +121,5 @@ void CefWebEnginePage::setDevToolsPage(CefWebEnginePage *page)
     Q_D(CefWebEnginePage);
     if (!d->mbrowser)
         return;
-
-    auto winId = (HWND)page->property("windowId").value<quintptr>();
-
-    CefWindowInfo info;
-    info.SetAsChild(winId, CefRect(0, 0, INT_MAX, INT_MAX));
-
-    CefBrowserSettings settings;
-    d->mbrowser->GetHost()->ShowDevTools(info, nullptr, settings, CefPoint());
+    CefWebEngine::instance()->setDevToolsPage(this, page);
 }

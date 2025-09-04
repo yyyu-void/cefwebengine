@@ -72,3 +72,18 @@ CefWebEnginePage *CefWebEngine::createPage(const QUrl &url, quintptr windowId, b
     d->mpages.append(page);
     return page;
 }
+
+void CefWebEngine::setDevToolsPage(CefWebEnginePage *page, CefWebEnginePage *devPage)
+{
+    Q_D(CefWebEngine);
+    if (!page->hasBrowser())
+        return;
+    
+    auto winId = (HWND)devPage->property("windowId").value<quintptr>();
+
+    CefWindowInfo info;
+    info.SetAsChild(winId, CefRect(0, 0, INT_MAX, INT_MAX));
+
+    CefBrowserSettings settings;
+    reinterpret_cast<CefBrowser *>(page->browser())->GetHost()->ShowDevTools(info, d->mclient, settings, CefPoint());
+}

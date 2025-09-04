@@ -48,6 +48,7 @@ private:
     CefWebEnginePage(QObject *parent = nullptr);
 
     void setBrowser(void *browser);
+    void *browser() const;
     bool hasBrowser() const;
 
 private:
