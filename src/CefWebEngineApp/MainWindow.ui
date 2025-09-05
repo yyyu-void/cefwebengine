@@ -74,7 +74,7 @@
   </action>
   <action name="openDevToolsAction">
    <property name="text">
-    <string>打开开发者工具</string>
+    <string>开发者工具</string>
    </property>
   </action>
   <action name="aboutAction">
