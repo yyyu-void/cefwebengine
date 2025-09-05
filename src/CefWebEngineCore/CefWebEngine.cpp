@@ -36,7 +36,7 @@ CefWebEngine::CefWebEngine(QObject *parent)
     self = this;
 
     QString cachePath = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
-    QString subProcessPath = findPathInEnvPath("CefWebEngineProcess.exe");
+    QString subProcessPath = findPathInEnvPath("cefwebengineprocess.exe");
     QString resourcesPath = findPathInEnvPath("resources") + '/';
     QString localesPath = resourcesPath + "locales";
 

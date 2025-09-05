@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.14)
-project(CefWebEngineProcess)
+project(cefwebengineprocess)
 
 include(../../cmake/qt.cmake)
 
