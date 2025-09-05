@@ -3,10 +3,6 @@
 #include <QVariant>
 #include <QDir>
 
-#include <include/cef_app.h>
-#include <include/cef_version.h>
-#include <include/cef_client.h>
-
 #include "CefWebEngineCore/CefWebEngine.h"
 #include "CefWebEngineCore/CefWebEnginePage.h"
 #include "CefWebEnginePrivate.h"
@@ -17,7 +13,7 @@ static QString findPathInEnvPath(const QString &name)
 {
     QStringList paths = qEnvironmentVariable("PATH").split(QDir::listSeparator());
     paths += qEnvironmentVariable("LD_LIBRARY_PATH").split(QDir::listSeparator());
-    paths.append(QCoreApplication::applicationDirPath());
+    paths.prepend(QCoreApplication::applicationDirPath());
     for (const QString &path : paths)
     {
         for (const QFileInfo &info : QDir(path).entryInfoList(QDir::NoDotAndDotDot | QDir::AllEntries))
@@ -62,6 +58,8 @@ CefWebEngine::CefWebEngine(QObject *parent)
     CefString(&settings.locale) = "zh-CN";
     CefString(&settings.resources_dir_path) = resourcesPath.toStdString();
     CefString(&settings.locales_dir_path) = localesPath.toStdString();
+
+    d->mswitchs["lang"] = "zh-CN";
 
     CefInitialize(CefMainArgs(GetModuleHandle(nullptr)), settings, d->mapp, nullptr);
 }
