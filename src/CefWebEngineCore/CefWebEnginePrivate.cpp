@@ -19,7 +19,7 @@ static void stringMapToCommandLine(const QMap<QString, QString> &map, CefRefPtr<
     {
         QString key = it.key();
         QString value = it.value();
-        if (key.isEmpty())
+        if (!key.isEmpty())
         {
             if (!value.isEmpty())
                 commandLine->AppendSwitchWithValue(key.toStdString(), value.toStdString());
@@ -162,7 +162,7 @@ bool SchemeHandler::Read(void *data_out, int bytes_to_read, int &bytes_read, Cef
     bytes_read = 0;
     if (moffset < (int)mdata.length())
     {
-        int transfer_size = min(bytes_to_read, static_cast<int>(mdata.length() - moffset));
+        int transfer_size = std::min(bytes_to_read, static_cast<int>(mdata.length() - moffset));
         memcpy(data_out, mdata.c_str() + moffset, transfer_size);
         moffset += transfer_size;
         bytes_read = transfer_size;
@@ -306,6 +306,9 @@ CefRefPtr<CefLifeSpanHandler> InternalCefClient::GetLifeSpanHandler()
 }
 
 bool InternalCefClient::OnBeforePopup(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame,
+#if CEF_VERSION_MAJOR >= 139
+    int popup_id,
+#endif
     const CefString &target_url, const CefString &target_frame_name,
     CefLifeSpanHandler::WindowOpenDisposition target_disposition, bool user_gesture,
     const CefPopupFeatures &popupFeatures, CefWindowInfo &windowInfo, CefRefPtr<CefClient> &client,
@@ -315,7 +318,13 @@ bool InternalCefClient::OnBeforePopup(CefRefPtr<CefBrowser> browser, CefRefPtr<C
 
     bool cancel = true;
 
-    if (target_disposition == CefLifeSpanHandler::WindowOpenDisposition::WOD_NEW_POPUP)
+    if (target_disposition ==
+#if CEF_VERSION_MAJOR >= 139
+        CefLifeSpanHandler::WindowOpenDisposition::CEF_WOD_NEW_POPUP
+#else
+        CefLifeSpanHandler::WindowOpenDisposition::WOD_NEW_POPUP
+#endif
+        )
     {
     }
     else
@@ -387,7 +396,12 @@ CefRefPtr<CefDialogHandler> InternalCefClient::GetDialogHandler()
 
 bool InternalCefClient::OnFileDialog(CefRefPtr<CefBrowser> browser,
     FileDialogMode mode, const CefString &title, const CefString &default_file_path,
-    const std::vector<CefString> &accept_filters, CefRefPtr<CefFileDialogCallback> callback)
+    const std::vector<CefString> &accept_filters,
+#if CEF_VERSION_MAJOR >= 139
+    const std::vector<CefString> &accept_extensions,
+    const std::vector<CefString> &accept_descriptions,
+#endif
+    CefRefPtr<CefFileDialogCallback> callback)
 {
     return false;
 }
@@ -572,7 +586,13 @@ void InternalCefClient::OnPaint(CefRefPtr<CefBrowser> browser,
 }
 
 void InternalCefClient::OnAcceleratedPaint(CefRefPtr<CefBrowser> browser,
-    PaintElementType type, const RectList &dirtyRects, void *shared_handle)
+    PaintElementType type, const RectList &dirtyRects,
+#if CEF_VERSION_MAJOR >= 139
+    const CefAcceleratedPaintInfo &info
+#else
+    void *shared_handle
+#endif
+    )
 {
 }
 
@@ -677,7 +697,12 @@ bool InternalCefClient::OnOpenURLFromTab(CefRefPtr<CefBrowser> browser,
     return false;
 }
 
-void InternalCefClient::OnRenderProcessTerminated(CefRefPtr<CefBrowser> browser, TerminationStatus status)
+void InternalCefClient::OnRenderProcessTerminated(CefRefPtr<CefBrowser> browser, TerminationStatus status
+#if CEF_VERSION_MAJOR >= 139
+    , int error_code,
+    const CefString &error_string
+#endif
+    )
 {
     CEF_REQUIRE_UI_THREAD();
     mmessageRouter->OnRenderProcessTerminated(browser);
@@ -719,9 +744,17 @@ CefRefPtr<CefDownloadHandler> InternalCefClient::GetDownloadHandler()
     return this;
 }
 
-void InternalCefClient::OnBeforeDownload(CefRefPtr<CefBrowser> browser,
+#if CEF_VERSION_MAJOR >= 139
+bool
+#else
+void
+#endif
+InternalCefClient::OnBeforeDownload(CefRefPtr<CefBrowser> browser,
     CefRefPtr<CefDownloadItem> download_item, const CefString &suggested_name, CefRefPtr<CefBeforeDownloadCallback> callback)
 {
+#if CEF_VERSION_MAJOR >= 139
+    return false;
+#endif
 }
 
 void InternalCefClient::OnDownloadUpdated(CefRefPtr<CefBrowser> browser,

@@ -10,6 +10,7 @@
 #include "CefWebEngineCore/CefWebEngineProcess.h"
 
 class CefViewRenderApp;
+class V8Handler;
 
 struct EventListener
 {
@@ -17,7 +18,15 @@ struct EventListener
     CefRefPtr<CefV8Context> context;
 };
 
-class V8Handler;
+static QString obatinFrameId(CefRefPtr<CefFrame> frame)
+{
+#if CEF_VERSION_MAJOR >= 139
+    return QString::fromStdString(frame->GetIdentifier());
+#else
+    return QString::number(frame->GetIdentifier());
+#endif
+}
+
 
 class CefViewClient : public CefBaseRefCounted
 {
@@ -594,7 +603,7 @@ protected:
 private:
     QString mbridgeName;
     CefRefPtr<CefMessageRouterRendererSide> mrenderMessageRouter;
-    QMap<int, CefRefPtr<CefViewClient>> mframeIdClientMap;
+    QMap<QString, CefRefPtr<CefViewClient>> mframeIdClientMap;
     bool mlastNodeIsEditable;
 
     IMPLEMENT_REFCOUNTING(CefViewRenderApp);
@@ -654,11 +663,9 @@ void CefViewRenderApp::OnContextCreated(CefRefPtr<CefBrowser> browser,
     frame->ExecuteJavaScript("console.info('[JSRuntime]:frame context created')", frame->GetURL(), 0);
 
     // binding bridge object and functions
-    auto frameId = frame->GetIdentifier();
-    auto it = mframeIdClientMap.find(frameId);
-    if (it == mframeIdClientMap.end())
+    QString frameId = obatinFrameId(frame);
+    if (!mframeIdClientMap.contains(frameId))
     {
-        // create and insert the bridge Object into this frame.window object
         CefRefPtr<CefV8Value> objWindow = context->GetGlobal();
         CefRefPtr<CefViewClient> objClient = new CefViewClient(browser, frame, objWindow, mbridgeName);
         if (!objClient)
@@ -676,11 +683,7 @@ void CefViewRenderApp::OnContextReleased(CefRefPtr<CefBrowser> browser,
 {
     CEF_REQUIRE_RENDERER_THREAD();
     mrenderMessageRouter->OnContextReleased(browser, frame, context);
-
-    auto frameId = frame->GetIdentifier();
-    auto it = mframeIdClientMap.find(frameId);
-    if (it != mframeIdClientMap.end())
-        mframeIdClientMap.erase(it);
+    mframeIdClientMap.remove(obatinFrameId(frame));
 }
 
 void CefViewRenderApp::OnUncaughtException(CefRefPtr<CefBrowser> browser,
@@ -771,10 +774,10 @@ void CefViewRenderApp::ExecuteEventListener(CefRefPtr<CefBrowser> browser,
 {
     if (browser && frame)
     {
-        auto frameId = frame->GetIdentifier();
-        auto it = mframeIdClientMap.find(frameId);
-        if (it != mframeIdClientMap.end()) {
-            const CefRefPtr<CefViewClient> &objClient = it.value();
+        QString frameId = obatinFrameId(frame);
+        if (mframeIdClientMap.contains(frameId))
+        {
+            const CefRefPtr<CefViewClient> &objClient = mframeIdClientMap[frameId];
             objClient->ExecuteEventListener(name, args);
         }
     }

@@ -64,6 +64,9 @@ public:
     CefRefPtr<CefLifeSpanHandler> GetLifeSpanHandler() override;
     bool OnBeforePopup(CefRefPtr<CefBrowser> browser,
         CefRefPtr<CefFrame> frame,
+#if CEF_VERSION_MAJOR >= 139
+        int popup_id,
+#endif
         const CefString &target_url,
         const CefString &target_frame_name,
         CefLifeSpanHandler::WindowOpenDisposition target_disposition,
@@ -74,6 +77,7 @@ public:
         CefBrowserSettings &settings,
         CefRefPtr<CefDictionaryValue> &extra_info,
         bool *no_javascript_access) override;
+
     void OnAfterCreated(CefRefPtr<CefBrowser> browser) override;
     bool DoClose(CefRefPtr<CefBrowser> browser) override;
     void OnBeforeClose(CefRefPtr<CefBrowser> browser) override;
@@ -103,6 +107,10 @@ public:
         const CefString &title,
         const CefString &default_file_path,
         const std::vector<CefString> &accept_filters,
+#if CEF_VERSION_MAJOR >= 139
+        const std::vector<CefString> &accept_extensions,
+        const std::vector<CefString> &accept_descriptions,
+#endif
         CefRefPtr<CefFileDialogCallback> callback) override;
 
 public:
@@ -167,7 +175,13 @@ public:
     void OnAcceleratedPaint(CefRefPtr<CefBrowser> browser,
         PaintElementType type,
         const RectList &dirtyRects,
-        void *shared_handle) override;
+#if CEF_VERSION_MAJOR >= 139
+        const CefAcceleratedPaintInfo &info
+#else
+        void *shared_handle
+#endif
+    ) override;
+
     bool StartDragging(CefRefPtr<CefBrowser> browser,
         CefRefPtr<CefDragData> drag_data,
         CefRenderHandler::DragOperationsMask allowed_ops,
@@ -235,11 +249,23 @@ public:
         CefRefPtr<CefCallback> callback) override;
 #endif
 
-    void OnRenderProcessTerminated(CefRefPtr<CefBrowser> browser, TerminationStatus status) override;
+    void OnRenderProcessTerminated(CefRefPtr<CefBrowser> browser,
+        TerminationStatus status
+#if CEF_VERSION_MAJOR >= 139
+        , int error_code,
+        const CefString &error_string
+#endif
+    ) override;
 
 public:
     CefRefPtr<CefDownloadHandler> GetDownloadHandler() override;
-    void OnBeforeDownload(CefRefPtr<CefBrowser> browser,
+
+#if CEF_VERSION_MAJOR >= 139
+    bool
+#else
+    void
+#endif
+    OnBeforeDownload(CefRefPtr<CefBrowser> browser,
         CefRefPtr<CefDownloadItem> download_item,
         const CefString &suggested_name,
         CefRefPtr<CefBeforeDownloadCallback> callback) override;

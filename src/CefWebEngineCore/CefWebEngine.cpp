@@ -48,7 +48,7 @@ CefWebEngine::CefWebEngine(QObject *parent)
     settings.no_sandbox = true;
     settings.multi_threaded_message_loop = true;
     settings.windowless_rendering_enabled = false;
-    settings.pack_loading_disabled = false;
+    //settings.pack_loading_disabled = false;
     settings.external_message_pump = false;
     //settings.log_severity = LOGSEVERITY_DISABLE;
 

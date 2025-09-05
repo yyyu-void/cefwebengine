@@ -26,6 +26,8 @@ find_package(CEF REQUIRED)
 
 add_subdirectory(${CEF_LIBCEF_DLL_WRAPPER_PATH} libcef_dll_wrapper)
 
+add_definitions(-DNOMINMAX)
+
 if(USE_SANDBOX AND(WIN32 OR MACROS))
   add_definitions(-DCEF_USE_SANDBOX)
   ADD_LOGICAL_TARGET("cef_sandbox_lib" "${CEF_SANDBOX_LIB_DEBUG}" "${CEF_SANDBOX_LIB_RELEASE}")
