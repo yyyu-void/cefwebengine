@@ -801,3 +801,13 @@ CefWebEnginePrivate::CefWebEnginePrivate(CefWebEngine *q)
     mclient(new InternalCefClient(this))
 {
 }
+
+void CefWebEnginePrivate::addSwitch(const QString &key)
+{
+    mswitchs[key] = QString();
+}
+
+void CefWebEnginePrivate::addSwitchWithValue(const QString &key, const QString &value)
+{
+    mswitchs[key] = value;
+}

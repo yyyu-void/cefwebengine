@@ -59,7 +59,11 @@ CefWebEngine::CefWebEngine(QObject *parent)
     CefString(&settings.resources_dir_path) = resourcesPath.toStdString();
     CefString(&settings.locales_dir_path) = localesPath.toStdString();
 
-    d->mswitchs["lang"] = "zh-CN";
+    d->addSwitch("use-mock-keychain");
+    d->addSwitchWithValue("lang", "zh-CN");
+    d->addSwitchWithValue("remote-allow-origins", "*");
+    d->addSwitchWithValue("renderer-process-limit", "1");
+    d->addSwitchWithValue("password-store", "basic");
 
     CefInitialize(CefMainArgs(GetModuleHandle(nullptr)), settings, d->mapp, nullptr);
 }

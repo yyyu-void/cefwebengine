@@ -292,6 +292,9 @@ class CefWebEnginePrivate
 public:
     CefWebEnginePrivate(CefWebEngine *q);
 
+    void addSwitch(const QString &key);
+    void addSwitchWithValue(const QString &key, const QString &value);
+    
     CefRefPtr<InternalCefApp> mapp;
     CefRefPtr<InternalCefClient> mclient;
     QList<CefWebEnginePage *> mpages;
