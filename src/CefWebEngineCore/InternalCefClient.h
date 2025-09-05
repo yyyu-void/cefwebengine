@@ -36,19 +36,19 @@ private:
 };
 
 class InternalCefClient : public CefClient,
+    public CefLifeSpanHandler,
     public CefContextMenuHandler,
     public CefDialogHandler,
     public CefDisplayHandler,
-    public CefDownloadHandler,
+    public CefKeyboardHandler,
+    public CefLoadHandler,
+    public CefRenderHandler,
     public CefDragHandler,
     public CefFocusHandler,
     public CefJSDialogHandler,
-    public CefKeyboardHandler,
-    public CefLifeSpanHandler,
-    public CefLoadHandler,
     public CefRequestHandler,
-    public CefResourceRequestHandler,
-    public CefRenderHandler
+    public CefDownloadHandler,
+    public CefResourceRequestHandler
 {
 public:
     InternalCefClient(CefWebEnginePrivate *webEngine);
@@ -178,6 +178,38 @@ public:
     void OnVirtualKeyboardRequested(CefRefPtr<CefBrowser> browser, TextInputMode input_mode) override;
 
 public:
+    CefRefPtr<CefDragHandler> GetDragHandler() override;
+    bool OnDragEnter(CefRefPtr<CefBrowser> browser,
+        CefRefPtr<CefDragData> dragData,
+        CefDragHandler::DragOperationsMask mask) override;
+
+    void OnDraggableRegionsChanged(CefRefPtr<CefBrowser> browser,
+        CefRefPtr<CefFrame> frame,
+        const std::vector<CefDraggableRegion> &regions) override;
+
+public:
+    CefRefPtr<CefFocusHandler> GetFocusHandler() override;
+    void OnTakeFocus(CefRefPtr<CefBrowser> browser, bool next) override;
+    bool OnSetFocus(CefRefPtr<CefBrowser> browser, FocusSource source) override;
+    void OnGotFocus(CefRefPtr<CefBrowser> browser) override;
+
+public:
+    virtual CefRefPtr<CefJSDialogHandler> GetJSDialogHandler() override;
+    virtual bool OnJSDialog(CefRefPtr<CefBrowser> browser,
+        const CefString &origin_url,
+        JSDialogType dialog_type,
+        const CefString &message_text,
+        const CefString &default_prompt_text,
+        CefRefPtr<CefJSDialogCallback> callback,
+        bool &suppress_message) override;
+
+    virtual bool OnBeforeUnloadDialog(CefRefPtr<CefBrowser> browser,
+        const CefString &message_text,
+        bool is_reload,
+        CefRefPtr<CefJSDialogCallback> callback) override;
+    virtual void OnResetDialogState(CefRefPtr<CefBrowser> browser) override;
+
+public:
     CefRefPtr<CefRequestHandler> GetRequestHandler() override;
     bool OnBeforeBrowse(CefRefPtr<CefBrowser> browser,
         CefRefPtr<CefFrame> frame,
@@ -198,6 +230,18 @@ public:
 #endif
 
     void OnRenderProcessTerminated(CefRefPtr<CefBrowser> browser, TerminationStatus status) override;
+
+
+public:
+    CefRefPtr<CefDownloadHandler> GetDownloadHandler() override;
+    void OnBeforeDownload(CefRefPtr<CefBrowser> browser,
+        CefRefPtr<CefDownloadItem> download_item,
+        const CefString &suggested_name,
+        CefRefPtr<CefBeforeDownloadCallback> callback) override;
+
+    void OnDownloadUpdated(CefRefPtr<CefBrowser> browser,
+        CefRefPtr<CefDownloadItem> download_item,
+        CefRefPtr<CefDownloadItemCallback> callback) override;
 
 public:
     CefRefPtr<CefResourceRequestHandler> GetResourceRequestHandler(CefRefPtr<CefBrowser> browser,
@@ -221,17 +265,6 @@ public:
         CefRefPtr<CefFrame> frame,
         CefRefPtr<CefRequest> request,
         bool &allow_os_execution) override;
-
-public:
-    CefRefPtr<CefDownloadHandler> GetDownloadHandler() override;
-    void OnBeforeDownload(CefRefPtr<CefBrowser> browser,
-        CefRefPtr<CefDownloadItem> download_item,
-        const CefString &suggested_name,
-        CefRefPtr<CefBeforeDownloadCallback> callback) override;
-
-    void OnDownloadUpdated(CefRefPtr<CefBrowser> browser,
-        CefRefPtr<CefDownloadItem> download_item,
-        CefRefPtr<CefDownloadItemCallback> callback) override;
 
 private:
     CefWebEnginePage *findPage(CefRefPtr<CefBrowser> browser) const;

@@ -1,6 +1,7 @@
 ﻿#include <QCoreApplication>
 #include <QStandardPaths>
 #include <QVariant>
+#include <QDir>
 
 #include <include/cef_app.h>
 #include <include/cef_version.h>
@@ -12,6 +13,22 @@
 
 CefWebEngine *CefWebEngine::self = nullptr;
 
+static QString findPathInEnvPath(const QString &name)
+{
+    QStringList paths = qEnvironmentVariable("PATH").split(QDir::listSeparator());
+    paths += qEnvironmentVariable("LD_LIBRARY_PATH").split(QDir::listSeparator());
+    paths.append(QCoreApplication::applicationDirPath());
+    for (const QString &path : paths)
+    {
+        for (const QFileInfo &info : QDir(path).entryInfoList(QDir::NoDotAndDotDot | QDir::AllEntries))
+        {
+            if (info.fileName() == name)
+                return info.absoluteFilePath();
+        }
+    }
+    return QString();
+}
+
 CefWebEngine::CefWebEngine(QObject *parent)
     : QObject(parent),
     d_ptr(new CefWebEnginePrivate(this))
@@ -22,8 +39,10 @@ CefWebEngine::CefWebEngine(QObject *parent)
 
     self = this;
 
-    QString subProcessPath = QCoreApplication::applicationDirPath() + "/CefWebEngineProcess.exe";
     QString cachePath = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+    QString subProcessPath = findPathInEnvPath("CefWebEngineProcess.exe");
+    QString resourcesPath = findPathInEnvPath("resources") + '/';
+    QString localesPath = resourcesPath + "locales";
 
 #if CEF_VERSION_MAJOR < 112
     CefEnableHighDPISupport();
@@ -40,6 +59,9 @@ CefWebEngine::CefWebEngine(QObject *parent)
     CefString(&settings.browser_subprocess_path) = subProcessPath.toStdString();
     CefString(&settings.cache_path) = cachePath.toStdString();
     CefString(&settings.root_cache_path) = cachePath.toStdString();
+    CefString(&settings.locale) = "zh-CN";
+    CefString(&settings.resources_dir_path) = resourcesPath.toStdString();
+    CefString(&settings.locales_dir_path) = localesPath.toStdString();
 
     CefInitialize(CefMainArgs(GetModuleHandle(nullptr)), settings, d->mapp, nullptr);
 }
@@ -57,7 +79,7 @@ CefWebEnginePage *CefWebEngine::createPage(const QUrl &url, quintptr windowId, b
     if (init)
     {
         CefWindowInfo windowInfo;
-        windowInfo.SetAsChild((HWND)windowId, CefRect(0, 0, INT_MAX, INT_MAX));
+        windowInfo.SetAsChild((CefWindowHandle)windowId, CefRect(0, 0, INT_MAX, INT_MAX));
 
         CefBrowserSettings settings;
         CefBrowserHost::CreateBrowser(windowInfo, d->mclient, "about:blank", settings, nullptr, nullptr);
@@ -79,7 +101,7 @@ void CefWebEngine::setDevToolsPage(CefWebEnginePage *page, CefWebEnginePage *dev
     if (!page->hasBrowser())
         return;
     
-    auto winId = (HWND)devPage->property("windowId").value<quintptr>();
+    auto winId = (CefWindowHandle)devPage->property("windowId").value<quintptr>();
 
     CefWindowInfo info;
     info.SetAsChild(winId, CefRect(0, 0, INT_MAX, INT_MAX));

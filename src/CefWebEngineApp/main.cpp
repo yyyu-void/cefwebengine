@@ -10,7 +10,6 @@ int main(int argc, char *argv [])
     CefWebEngine engine;
 
     MainWindow window;
-    window.resize(1024, 768);
     window.show();
 
     return app.exec();

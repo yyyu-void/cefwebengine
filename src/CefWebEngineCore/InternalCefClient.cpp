@@ -180,7 +180,7 @@ bool InternalCefClient::OnBeforePopup(CefRefPtr<CefBrowser> browser, CefRefPtr<C
         if (newPage)
         {
             quintptr parent = newPage->property("windowId").value<quintptr>();
-            windowInfo.SetAsChild((HWND)parent, CefRect(0, 0, INT_MAX, INT_MAX));
+            windowInfo.SetAsChild((CefWindowHandle)parent, CefRect(0, 0, INT_MAX, INT_MAX));
             cancel = false;
         }
     }
@@ -450,6 +450,60 @@ void InternalCefClient::OnTextSelectionChanged(CefRefPtr<CefBrowser> browser, co
 }
 
 void InternalCefClient::OnVirtualKeyboardRequested(CefRefPtr<CefBrowser> browser, TextInputMode input_mode)
+{
+}
+
+CefRefPtr<CefDragHandler> InternalCefClient::GetDragHandler()
+{
+    return this;
+}
+
+bool InternalCefClient::OnDragEnter(CefRefPtr<CefBrowser> browser, CefRefPtr<CefDragData> dragData, CefDragHandler::DragOperationsMask mask)
+{
+    return false;
+}
+
+void InternalCefClient::OnDraggableRegionsChanged(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const std::vector<CefDraggableRegion> &regions)
+{
+}
+
+CefRefPtr<CefFocusHandler> InternalCefClient::GetFocusHandler()
+{
+    return this;
+}
+
+void InternalCefClient::OnTakeFocus(CefRefPtr<CefBrowser> browser, bool next)
+{
+}
+
+bool InternalCefClient::OnSetFocus(CefRefPtr<CefBrowser> browser, FocusSource source)
+{
+    return false;
+}
+
+void InternalCefClient::OnGotFocus(CefRefPtr<CefBrowser> browser)
+{
+}
+
+CefRefPtr<CefJSDialogHandler> InternalCefClient::GetJSDialogHandler()
+{
+    return this;
+}
+
+bool InternalCefClient::OnJSDialog(CefRefPtr<CefBrowser> browser,
+    const CefString &origin_url, JSDialogType dialog_type, const CefString &message_text,
+    const CefString &default_prompt_text, CefRefPtr<CefJSDialogCallback> callback, bool &suppress_message)
+{
+    return false;
+}
+
+bool InternalCefClient::OnBeforeUnloadDialog(CefRefPtr<CefBrowser> browser,
+    const CefString &message_text, bool is_reload, CefRefPtr<CefJSDialogCallback> callback)
+{
+    return false;
+}
+
+void InternalCefClient::OnResetDialogState(CefRefPtr<CefBrowser> browser)
 {
 }
 

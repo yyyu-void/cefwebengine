@@ -52,12 +52,16 @@
     <property name="title">
      <string>文件</string>
     </property>
+    <addaction name="printAction"/>
+    <addaction name="separator"/>
+    <addaction name="exitAction"/>
    </widget>
    <widget class="QMenu" name="menu_help">
     <property name="title">
      <string>帮助</string>
     </property>
     <addaction name="openDevToolsAction"/>
+    <addaction name="aboutAction"/>
    </widget>
    <addaction name="menu_file"/>
    <addaction name="menu_help"/>
@@ -71,6 +75,21 @@
   <action name="openDevToolsAction">
    <property name="text">
     <string>打开开发者工具</string>
+   </property>
+  </action>
+  <action name="aboutAction">
+   <property name="text">
+    <string>关于</string>
+   </property>
+  </action>
+  <action name="exitAction">
+   <property name="text">
+    <string>退出</string>
+   </property>
+  </action>
+  <action name="printAction">
+   <property name="text">
+    <string>打印</string>
    </property>
   </action>
  </widget>

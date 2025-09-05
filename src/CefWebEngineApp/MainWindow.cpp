@@ -2,6 +2,7 @@
 #include <QTimer>
 #include <QTabBar>
 #include <QProgressBar>
+#include <QMessageBox>
 
 #include "CefWebEngineWidgets/CefWebEngineView.h"
 
@@ -15,6 +16,7 @@ MainWindow::MainWindow(QWidget *parent)
     mprogressBar(new QProgressBar)
 {
     ui->setupUi(this);
+    resize(1600, 900);
 
     connect(ui->tabWidget, &QTabWidget::tabCloseRequested, this, [=](int index) {
         QWidget *widget = ui->tabWidget->widget(index);
@@ -40,6 +42,7 @@ MainWindow::MainWindow(QWidget *parent)
             mcurrentView->load(QUrl(ui->lineEdit_url->text()));
     });
     connect(ui->tabWidget, &QTabWidget::currentChanged, this, &MainWindow::setupCurrentView);
+    connect(ui->menu_file, &QMenu::triggered, this, &MainWindow::executeActions);
     connect(ui->menu_help, &QMenu::triggered, this, &MainWindow::executeActions);
 }
 
@@ -99,7 +102,13 @@ void MainWindow::setupCurrentView()
 void MainWindow::executeActions(QAction *action)
 {
     QString name = action->objectName();
-    if (name == "openDevToolsAction")
+    if (name == "exitAction") {
+        close();
+    }
+    else if (name == "printAction") {
+        
+    }
+    else if (name == "openDevToolsAction")
     {
         if (mcurrentView)
         {
@@ -107,8 +116,12 @@ void MainWindow::executeActions(QAction *action)
             devView->setAttribute(Qt::WA_DeleteOnClose);
             devView->setWindowTitle("开发者工具");
             devView->setFixedWindowTitleEnable(true);
+            devView->resize(1200, 798);
             mcurrentView->page()->setDevToolsPage(devView->setupEmptyPage(QUrl()));
             devView->show();
         }
+    }
+    else if (name == "aboutAction") {
+        QMessageBox::about(topLevelWidget(), tr("关于"), tr("CEF Qt WebEngine!"));
     }
 }
