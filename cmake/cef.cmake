@@ -1,4 +1,4 @@
-set(CEF_ROOT D:/code/open-source/QCefView/CefViewCore/dep/cef_binary_118.6.10+g38848f1+chromium-118.0.5993.119_windows64/)
+set(CEF_ROOT ${CMAKE_CURRENT_LIST_DIR}/../share/cef/cef_binary_118.6.10+g38848f1+chromium-118.0.5993.119_windows64/)
 
 include_directories(${CEF_ROOT})
 link_directories(${CEF_ROOT}Release)

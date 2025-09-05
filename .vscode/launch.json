@@ -12,7 +12,7 @@
             "environment": [
                 {
                     "name": "PATH",
-                    "value": "D:/Qt/6.9.2/msvc2022_64/bin;D:/code/open-source/QCefView/CefViewCore/dep/cef_binary_118.6.10+g38848f1+chromium-118.0.5993.119_windows64/Release;${env:PATH}"
+                    "value": "D:/Qt/6.9.2/msvc2022_64/bin;${workspaceRoot}/share/cef/cef_binary_118.6.10+g38848f1+chromium-118.0.5993.119_windows64/Release;${env:PATH}"
                 }
             ],
         }
